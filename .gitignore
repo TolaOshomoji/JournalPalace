@@ -18,3 +18,5 @@ DerivedData/
 
 # macOS
 .DS_Store
+*.drawio
+*.html
