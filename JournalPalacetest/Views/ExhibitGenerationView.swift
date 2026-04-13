@@ -10,6 +10,8 @@ struct ExhibitGenerationView: View {
     var onAccepted: () -> Void
     var onEdit: (JournalEntry) -> Void
 
+    @State private var imageRevealed = false
+
     var body: some View {
         ZStack {
             Color(red: 0.05, green: 0.05, blue: 0.15)
@@ -51,6 +53,9 @@ struct ExhibitGenerationView: View {
         .navigationTitle("Exhibit")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .onChange(of: generationService.isGenerating) { _, generating in
+            if generating { imageRevealed = false }
+        }
     }
 
     // MARK: - Phase 1: Generating exhibit image
@@ -108,17 +113,24 @@ struct ExhibitGenerationView: View {
 
     private func exhibitReadyView(entry: JournalEntry) -> some View {
         VStack(spacing: 24) {
-            if let data = entry.exhibitImageData, let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
+            if let img = entry.exhibitImage {
+                Image(uiImage: img)
                     .resizable()
                     .scaledToFit()
                     .frame(maxHeight: 300)
-                    .cornerRadius(16)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
                     .shadow(color: entry.emotionEnum.color.opacity(0.5), radius: 20, x: 0, y: 8)
                     .overlay(
                         RoundedRectangle(cornerRadius: 16)
                             .stroke(entry.emotionEnum.color.opacity(0.5), lineWidth: 1.5)
                     )
+                    .scaleEffect(imageRevealed ? 1 : 0.85)
+                    .opacity(imageRevealed ? 1 : 0)
+                    .onAppear {
+                        withAnimation(.spring(response: 0.55, dampingFraction: 0.72)) {
+                            imageRevealed = true
+                        }
+                    }
             } else {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(Color.white.opacity(0.07))
@@ -140,7 +152,9 @@ struct ExhibitGenerationView: View {
                 .padding(.vertical, 6)
                 .background(entry.emotionEnum.color.opacity(0.2))
                 .foregroundColor(entry.emotionEnum.color)
-                .cornerRadius(20)
+                .clipShape(Capsule())
+                .opacity(imageRevealed ? 1 : 0)
+                .animation(.easeOut(duration: 0.3).delay(0.3), value: imageRevealed)
 
             Text(entry.text.prefix(120) + (entry.text.count > 120 ? "…" : ""))
                 .font(.system(size: 14, design: .serif))

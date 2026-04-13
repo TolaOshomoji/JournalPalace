@@ -2,16 +2,13 @@
 
 import SwiftUI
 import SwiftData
+import SceneKit
 
 // MARK: - Museum main view
-
-// Dont use publish only Observable
 
 struct MuseumView: View {
     @Query private var entries: [JournalEntry]
     @Query private var summaries: [RoomSummary]
-
-    @State private var selectedRoom: MuseumRoom? = nil
 
     var body: some View {
         NavigationStack {
@@ -21,7 +18,6 @@ struct MuseumView: View {
 
                 ScrollView {
                     VStack(spacing: 24) {
-                        // Header
                         VStack(spacing: 4) {
                             Text("Journal Palace")
                                 .font(.system(size: 30, weight: .bold, design: .serif))
@@ -91,27 +87,52 @@ enum MuseumRoom {
     }
 }
 
+// MARK: - Helper: load image from Documents or imageData
+
+private func loadImage(from summary: RoomSummary?) -> UIImage? {
+    guard let summary else { return nil }
+    if let path = summary.imagePath {
+        let url = ImageStorageService.shared.fullURL(for: path)
+        if let data = try? Data(contentsOf: url) {
+            return UIImage(data: data)
+        }
+    }
+    if let data = summary.imageData { return UIImage(data: data) }
+    return nil
+}
+
+private func loadExhibitImage(from entry: JournalEntry) -> UIImage? {
+    if let path = entry.exhibitImagePath {
+        let url = ImageStorageService.shared.fullURL(for: path)
+        if let data = try? Data(contentsOf: url) { return UIImage(data: data) }
+    }
+    if let data = entry.exhibitImageData { return UIImage(data: data) }
+    return nil
+}
+
 // MARK: - Overall Room Card
 
 struct OverallRoomCard: View {
     let summary: RoomSummary?
+    @State private var showPanorama = false
+
+    private var summaryImage: UIImage? { loadImage(from: summary) }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            if let data = summary?.imageData, let img = UIImage(data: data) {
+            if let img = summaryImage {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFill()
                     .frame(height: 180)
                     .clipped()
-                    .cornerRadius(20)
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
             } else {
                 RoundedRectangle(cornerRadius: 20)
                     .fill(
                         LinearGradient(
                             colors: [Color(red: 0.2, green: 0.1, blue: 0.4), Color(red: 0.5, green: 0.3, blue: 0.8)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                            startPoint: .topLeading, endPoint: .bottomTrailing
                         )
                     )
                     .frame(height: 180)
@@ -122,9 +143,8 @@ struct OverallRoomCard: View {
                     )
             }
 
-            // Overlay
             LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-                .cornerRadius(20)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
                 .frame(height: 180)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -140,8 +160,35 @@ struct OverallRoomCard: View {
                     .foregroundColor(.white.opacity(0.6))
             }
             .padding(16)
+
+            // 360° Enter button — top-right corner (only when image exists)
+            if summaryImage != nil {
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button { showPanorama = true } label: {
+                            Label("Enter 360°", systemImage: "view.3d")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+                        .padding(12)
+                    }
+                    Spacer()
+                }
+                .frame(height: 180)
+            }
         }
         .frame(height: 180)
+        .fullScreenCover(isPresented: $showPanorama) {
+            if let img = summaryImage {
+                PanoramaRoomView(roomTitle: "Overall Room",
+                                 roomColor: Color(red: 0.8, green: 0.7, blue: 1.0),
+                                 image: img)
+            }
+        }
     }
 }
 
@@ -151,33 +198,29 @@ struct EmotionRoomCard: View {
     let emotion: Emotion
     let entryCount: Int
     let summary: RoomSummary?
+    @State private var showPanorama = false
+
+    private var summaryImage: UIImage? { loadImage(from: summary) }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            if let data = summary?.imageData, let img = UIImage(data: data) {
+            if let img = summaryImage {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFill()
                     .frame(height: 160)
                     .clipped()
-                    .cornerRadius(16)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
             } else {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(emotion.color.opacity(0.15))
                     .frame(height: 160)
-                    .overlay(
-                        Text(emotion.icon)
-                            .font(.system(size: 46))
-                            .opacity(0.4)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(emotion.color.opacity(0.3), lineWidth: 1)
-                    )
+                    .overlay(Text(emotion.icon).font(.system(size: 46)).opacity(0.4))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(emotion.color.opacity(0.3), lineWidth: 1))
             }
 
             LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
-                .cornerRadius(16)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
                 .frame(height: 160)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -189,8 +232,32 @@ struct EmotionRoomCard: View {
                     .foregroundColor(.white.opacity(0.6))
             }
             .padding(12)
+
+            // 360° Enter button — top-right corner
+            if summaryImage != nil {
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button { showPanorama = true } label: {
+                            Image(systemName: "view.3d")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(8)
+                                .background(.ultraThinMaterial, in: Circle())
+                        }
+                        .padding(8)
+                    }
+                    Spacer()
+                }
+                .frame(height: 160)
+            }
         }
         .frame(height: 160)
+        .fullScreenCover(isPresented: $showPanorama) {
+            if let img = summaryImage {
+                PanoramaRoomView(roomTitle: emotion.roomName, roomColor: emotion.color, image: img)
+            }
+        }
     }
 }
 
@@ -202,6 +269,7 @@ struct RoomDetailView: View {
     let summaries: [RoomSummary]
 
     @State private var selectedEntry: JournalEntry? = nil
+    @State private var showPanorama = false
 
     private var roomEntries: [JournalEntry] {
         switch room {
@@ -214,25 +282,23 @@ struct RoomDetailView: View {
 
     private var roomSummary: RoomSummary? {
         switch room {
-        case .overall:
-            return summaries.first(where: { $0.emotion == nil })
-        case .emotion(let e):
-            return summaries.first(where: { $0.emotion == e.rawValue })
+        case .overall: return summaries.first(where: { $0.emotion == nil })
+        case .emotion(let e): return summaries.first(where: { $0.emotion == e.rawValue })
         }
     }
 
+    private var summaryImage: UIImage? { loadImage(from: roomSummary) }
+
     var body: some View {
         ZStack {
-            Color(red: 0.05, green: 0.05, blue: 0.12)
-                .ignoresSafeArea()
+            Color(red: 0.05, green: 0.05, blue: 0.12).ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     // Room header
                     VStack(alignment: .leading, spacing: 6) {
                         if case .emotion(let e) = room {
-                            Text(e.icon)
-                                .font(.system(size: 36))
+                            Text(e.icon).font(.system(size: 36))
                         }
                         Text(room.title)
                             .font(.system(size: 28, weight: .bold, design: .serif))
@@ -240,22 +306,33 @@ struct RoomDetailView: View {
                     }
                     .padding(.top, 8)
 
-                    // Summary image
-                    if let summary = roomSummary, let data = summary.imageData, let img = UIImage(data: data) {
+                    // Summary image + 360° Enter button
+                    if let img = summaryImage {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Room Summary")
-                                .font(.caption)
-                                .foregroundColor(room.color)
-                                .tracking(1.5)
+                            // Header row: label on left, 360° button on right
+                            HStack {
+                                Text("Room Summary")
+                                    .font(.caption)
+                                    .foregroundColor(room.color)
+                                    .tracking(1.5)
+                                Spacer()
+                                Button { showPanorama = true } label: {
+                                    Label("Enter 360°", systemImage: "view.3d")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(room.color.opacity(0.85), in: Capsule())
+                                }
+                            }
 
                             Image(uiImage: img)
                                 .resizable()
                                 .scaledToFit()
-                                .cornerRadius(16)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
                                 .shadow(color: room.color.opacity(0.3), radius: 16)
                         }
                     } else {
-                        // Empty state
                         RoundedRectangle(cornerRadius: 16)
                             .fill(Color.white.opacity(0.05))
                             .frame(height: 180)
@@ -309,6 +386,11 @@ struct RoomDetailView: View {
         .sheet(item: $selectedEntry) { entry in
             ExhibitDetailSheet(entry: entry)
         }
+        .fullScreenCover(isPresented: $showPanorama) {
+            if let img = summaryImage {
+                PanoramaRoomView(roomTitle: room.title, roomColor: room.color, image: img)
+            }
+        }
     }
 }
 
@@ -320,13 +402,13 @@ struct ExhibitCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let data = entry.exhibitImageData, let img = UIImage(data: data) {
+            if let img = loadExhibitImage(from: entry) {
                 Image(uiImage: img)
                     .resizable()
                     .scaledToFill()
                     .frame(height: 120)
                     .clipped()
-                    .cornerRadius(12)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
             } else {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(accentColor.opacity(0.1))
@@ -349,7 +431,7 @@ struct ExhibitCard: View {
         }
         .padding(10)
         .background(Color.white.opacity(0.05))
-        .cornerRadius(14)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(
             RoundedRectangle(cornerRadius: 14)
                 .stroke(accentColor.opacity(0.2), lineWidth: 1)
@@ -362,45 +444,47 @@ struct ExhibitCard: View {
 struct ExhibitDetailSheet: View {
     let entry: JournalEntry
     @Environment(\.dismiss) private var dismiss
+    @State private var showPanorama = false
+
+    private var exhibitImage: UIImage? { loadExhibitImage(from: entry) }
 
     var body: some View {
         ZStack {
-            Color(red: 0.05, green: 0.05, blue: 0.12)
-                .ignoresSafeArea()
-
+            Color(red: 0.05, green: 0.05, blue: 0.12).ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     HStack {
                         Text(entry.date.formatted(date: .complete, time: .omitted))
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.5))
+                            .font(.caption).foregroundColor(.white.opacity(0.5))
                         Spacer()
+                        // View in 3D — only shown when exhibit image exists
+                        if exhibitImage != nil {
+                            Button { showPanorama = true } label: {
+                                Label("View in 3D", systemImage: "view.3d")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10).padding(.vertical, 5)
+                                    .background(entry.emotionEnum.color.opacity(0.85), in: Capsule())
+                            }
+                        }
                         Label(entry.emotionEnum.rawValue, systemImage: "tag.fill")
                             .font(.caption)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(entry.emotionEnum.color.opacity(0.2))
                             .foregroundColor(entry.emotionEnum.color)
-                            .cornerRadius(20)
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
                     }
 
-                    if let data = entry.exhibitImageData, let img = UIImage(data: data) {
+                    if let img = exhibitImage {
                         Image(uiImage: img)
-                            .resizable()
-                            .scaledToFit()
-                            .cornerRadius(16)
+                            .resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 16))
                             .shadow(color: entry.emotionEnum.color.opacity(0.4), radius: 16)
                     }
 
-                    Text("Journal Entry")
-                        .font(.headline)
-                        .foregroundColor(.white)
-
+                    Text("Journal Entry").font(.headline).foregroundColor(.white)
                     Text(entry.text)
                         .font(.system(size: 15, design: .serif))
-                        .foregroundColor(.white.opacity(0.8))
-                        .lineSpacing(6)
-
+                        .foregroundColor(.white.opacity(0.8)).lineSpacing(6)
                     Spacer(minLength: 40)
                 }
                 .padding(24)
@@ -408,6 +492,15 @@ struct ExhibitDetailSheet: View {
         }
         .presentationDragIndicator(.visible)
         .presentationDetents([.large])
+        .fullScreenCover(isPresented: $showPanorama) {
+            if let img = exhibitImage {
+                PanoramaRoomView(
+                    roomTitle: entry.emotionEnum.roomName,
+                    roomColor: entry.emotionEnum.color,
+                    image: img
+                )
+            }
+        }
     }
 }
 

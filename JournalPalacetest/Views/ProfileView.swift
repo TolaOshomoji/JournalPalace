@@ -159,7 +159,7 @@ struct ProfileView: View {
         }
         .padding(.vertical, 16)
         .background(Color.white.opacity(0.05))
-        .cornerRadius(16)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .stroke(Color.white.opacity(0.1), lineWidth: 1)
@@ -208,7 +208,7 @@ struct ProfileView: View {
         }
         .padding(20)
         .background(Color.white.opacity(0.04))
-        .cornerRadius(16)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .stroke(Color.white.opacity(0.1), lineWidth: 1)
@@ -305,21 +305,6 @@ struct ProfileView: View {
             } message: {
                 Text("This will delete all journal entries, exhibits, room summaries, and your profile. This cannot be undone.")
             }
-//            Divider()
-//            
-//            Text("DELETE ALL DATA")
-//                .font(.caption2)
-//                .foregroundColor(.white.opacity(0.25))
-//                .tracking(3)
-//            
-//            Button(role: .destructive){
-//                showResetConfirm = true
-//            } label : {
-//                Label("Delete Everything", systemImage: "trash.fill")
-//                    .font(.subheadline.bold())
-//                    .foregroundStyle(Color.red)
-//                    .frame(minWidth: 4)
-//            }
         }
         .padding(.top, 8)
     }

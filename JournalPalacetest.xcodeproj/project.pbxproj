@@ -136,6 +136,7 @@
 /* Begin XCBuildConfiguration section */
 		666C9C382F64C81A005C6789 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 66FE3A422F652AFC004CB2DC /* Secrets.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -200,6 +201,7 @@
 		};
 		666C9C392F64C81A005C6789 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 66FE3A422F652AFC004CB2DC /* Secrets.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;

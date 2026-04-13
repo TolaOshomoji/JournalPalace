@@ -78,7 +78,7 @@ struct LoginView: View {
 
                         TextField("Username", text: $username)
                             .textFieldStyle(GlassTextFieldStyle())
-                            .autocapitalization(.none)
+                            .textInputAutocapitalization(.never)
 
                         Button(action: createAndLogin) {
                             Text("Enter the Palace")

@@ -196,7 +196,7 @@ struct JournalEntryView: View {
                         }
                     }
                 )
-                .cornerRadius(16)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
                 .shadow(
                     color: hasPendingExhibit ? .clear : selectedEmotion.color.opacity(0.4),
                     radius: 10, x: 0, y: 5
@@ -271,7 +271,7 @@ struct EmotionChip: View {
                 ? emotion.color
                 : Color.white.opacity(0.07)
             )
-            .cornerRadius(12)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
                     .stroke(isSelected ? emotion.color : Color.white.opacity(0.1), lineWidth: 1)

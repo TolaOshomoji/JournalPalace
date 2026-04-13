@@ -134,7 +134,7 @@ struct SearchView: View {
                 RoundedRectangle(cornerRadius: 4)
                     .stroke(Color(red: 0.9, green: 0.1, blue: 0.1).opacity(0.5), lineWidth: 1)
             )
-            .cornerRadius(4)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)
@@ -155,7 +155,7 @@ struct SearchView: View {
                         .padding(.vertical, 6)
                         .background(filterEmotion == nil ? Color(red: 0.9, green: 0.1, blue: 0.1) : Color.white.opacity(0.08))
                         .foregroundColor(.white)
-                        .cornerRadius(3)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
                 }
 
                 ForEach(Emotion.allCases, id: \.self) { emotion in
@@ -175,7 +175,7 @@ struct SearchView: View {
                         .padding(.vertical, 6)
                         .background(filterEmotion == emotion ? emotion.color : Color.white.opacity(0.08))
                         .foregroundColor(filterEmotion == emotion ? .black : .white)
-                        .cornerRadius(3)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
                     }
                 }
             }
@@ -198,6 +198,17 @@ struct SearchView: View {
         }
         .frame(maxWidth: .infinity)
     }
+}
+
+// MARK: - Image loading helper
+
+private func loadEntryExhibitImage(_ entry: JournalEntry) -> UIImage? {
+    if let path = entry.exhibitImagePath {
+        let url = ImageStorageService.shared.fullURL(for: path)
+        if let data = try? Data(contentsOf: url) { return UIImage(data: data) }
+    }
+    if let data = entry.exhibitImageData { return UIImage(data: data) }
+    return nil
 }
 
 // MARK: - Persona 5 Save Slot
@@ -228,13 +239,13 @@ struct P5SaveSlot: View {
             // Middle: image + content
             HStack(spacing: 10) {
                 // Exhibit thumbnail
-                if let data = entry.exhibitImageData, let img = UIImage(data: data) {
+                if let img = loadEntryExhibitImage(entry) {
                     Image(uiImage: img)
                         .resizable()
                         .scaledToFill()
                         .frame(width: 70, height: 70)
                         .clipped()
-                        .cornerRadius(2)
+                        .clipShape(RoundedRectangle(cornerRadius: 2))
                 } else {
                     ZStack {
                         Rectangle()
@@ -243,7 +254,7 @@ struct P5SaveSlot: View {
                         Text(entry.emotionEnum.icon)
                             .font(.system(size: 30))
                     }
-                    .cornerRadius(2)
+                    .clipShape(RoundedRectangle(cornerRadius: 2))
                 }
 
                 // Text content
@@ -296,7 +307,7 @@ struct P5SaveSlot: View {
                 )
                 .frame(width: 4, height: 86)
         }
-        .cornerRadius(3)
+        .clipShape(RoundedRectangle(cornerRadius: 3))
         .overlay(
             RoundedRectangle(cornerRadius: 3)
                 .stroke(Color.white.opacity(0.07), lineWidth: 1)
@@ -310,6 +321,9 @@ struct P5SaveSlot: View {
 struct EntryInspectView: View {
     let entry: JournalEntry
     @Environment(\.dismiss) private var dismiss
+    @State private var showPanorama = false
+
+    private var exhibitImage: UIImage? { loadEntryExhibitImage(entry) }
 
     var body: some View {
         ZStack {
@@ -340,30 +354,43 @@ struct EntryInspectView: View {
                                 .foregroundColor(.white.opacity(0.6))
                                 .padding(8)
                                 .background(Color.white.opacity(0.1))
-                                .cornerRadius(8)
+                                .clipShape(RoundedRectangle(cornerRadius: 8))
                         }
                     }
 
-                    // Exhibit image
-                    if let data = entry.exhibitImageData, let img = UIImage(data: data) {
+                    // Exhibit image — clean, no overlay
+                    if let img = exhibitImage {
                         Image(uiImage: img)
                             .resizable()
                             .scaledToFit()
-                            .cornerRadius(8)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
                                     .stroke(entry.emotionEnum.color.opacity(0.4), lineWidth: 2)
                             )
                     }
 
-                    // Emotion badge
-                    Label(entry.emotionEnum.rawValue, systemImage: "tag.fill")
-                        .font(.system(size: 12, weight: .black))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(entry.emotionEnum.color)
-                        .foregroundColor(.black)
-                        .cornerRadius(4)
+                    // Emotion badge + View in 3D side by side
+                    HStack(spacing: 10) {
+                        Label(entry.emotionEnum.rawValue, systemImage: "tag.fill")
+                            .font(.system(size: 12, weight: .black))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(entry.emotionEnum.color)
+                            .foregroundColor(.black)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+
+                        if exhibitImage != nil {
+                            Button { showPanorama = true } label: {
+                                Label("View in 3D", systemImage: "view.3d")
+                                    .font(.system(size: 12, weight: .black))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 7)
+                                    .background(entry.emotionEnum.color.opacity(0.85), in: Capsule())
+                            }
+                        }
+                    }
 
                     // Divider
                     Rectangle()
@@ -383,6 +410,15 @@ struct EntryInspectView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .fullScreenCover(isPresented: $showPanorama) {
+            if let img = exhibitImage {
+                PanoramaRoomView(
+                    roomTitle: entry.emotionEnum.roomName,
+                    roomColor: entry.emotionEnum.color,
+                    image: img
+                )
+            }
+        }
     }
 }
 

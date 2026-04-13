@@ -139,6 +139,7 @@ enum AppTab: Int, CaseIterable {
 struct CustomTabBar: View {
     @Binding var selectedTab: AppTab
     @Binding var showExhibitTab: Bool
+    @State private var bouncingTab: AppTab? = nil
 
     private var visibleTabs: [AppTab] {
         var tabs: [AppTab] = [.journal, .museum, .search, .profile]
@@ -154,6 +155,7 @@ struct CustomTabBar: View {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
                         selectedTab = tab
                     }
+                    bouncingTab = tab          // only the tapped tab gets the bounce
                 } label: {
                     tabItemView(tab: tab)
                 }
@@ -185,6 +187,7 @@ struct CustomTabBar: View {
                 Image(systemName: tab.icon)
                     .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
                     .foregroundColor(isSelected ? tabAccent(tab) : .white.opacity(0.4))
+                    .symbolEffect(.bounce, value: bouncingTab == tab ? bouncingTab : nil)
 
                 // Badge for exhibit tab while generating
                 if tab == .exhibit {

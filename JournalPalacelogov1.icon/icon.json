@@ -6,14 +6,13 @@
     {
       "layers" : [
         {
-          "glass" : true,
-          "image-name" : "ChatGPT Image Mar 31, 2026, 10_37_04 AM 2.png",
-          "name" : "ChatGPT Image Mar 31, 2026, 10_37_04 AM 2",
+          "image-name" : "JournalPalaceImg.png",
+          "name" : "JournalPalaceImg",
           "position" : {
-            "scale" : 1.35,
+            "scale" : 2.7,
             "translation-in-points" : [
-              4.050000000000182,
-              27.359301299232584
+              -2.9703124999999986,
+              27.359301299232605
             ]
           }
         }

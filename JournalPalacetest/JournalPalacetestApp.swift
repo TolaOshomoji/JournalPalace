@@ -26,7 +26,7 @@ struct JournalPalacetestApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            LaunchScreenView()
                 .environment(generationService)
         }
         .modelContainer(for: [JournalEntry.self, RoomSummary.self, UserProfile.self])
