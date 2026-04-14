@@ -85,8 +85,8 @@ struct JournalEntryView: View {
             Text("You already have a generated exhibit waiting for confirmation. Please accept or edit it before saving another entry.")
         }
         .onAppear {
-            // dismiss keyboard immediately if we land here while locked
-            if isLocked { editorFocused = false }
+            // force-kill the keyboard every time this tab appears while locked
+            if isLocked { dismissKeyboard() }
             if let entry = editingEntry {
                 entryText = entry.text
                 selectedEmotion = entry.emotionEnum
@@ -100,12 +100,20 @@ struct JournalEntryView: View {
             selectedEmotion = .neutral
             wordCount = 0
         }
-        // Force-dismiss the keyboard the instant isLocked flips to true.
-        // Covers: tapping Save Entry with keyboard open, and switching
-        // back to this tab while generation is still running.
+        // Kill the keyboard the instant locking starts
         .onChange(of: isLocked) { _, locked in
-            if locked { editorFocused = false }
+            if locked { dismissKeyboard() }
         }
+    }
+
+    // UIKit-level keyboard dismissal - the only method that is 100%
+    // reliable on all iOS versions and across tab switches
+    private func dismissKeyboard() {
+        editorFocused = false
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil, from: nil, for: nil
+        )
     }
 
     // MARK: - Sub-views
@@ -158,14 +166,10 @@ struct JournalEntryView: View {
                             )
                     )
 
-                if entryText.isEmpty && !isLocked {
-                    Text("Write about your day, your thoughts, your feelings…")
-                        .foregroundStyle(.white.opacity(0.3))
-                        .font(.body)
-                        .padding(16)
-                }
-
                 if isLocked {
+                    // when locked, replace the TextEditor entirely with a
+                    // plain Text view - this is the only guaranteed way to
+                    // prevent iOS from giving the keyboard focus to the editor
                     HStack(spacing: 8) {
                         if generationService.isGenerating || generationService.isAccepting {
                             ProgressView()
@@ -181,27 +185,27 @@ struct JournalEntryView: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding(16)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                }
-
-                TextEditor(text: $entryText)
-                    .scrollContentBackground(.hidden)
-                    .foregroundStyle(isLocked ? .white.opacity(0.2) : .white)
-                    .font(.body)
-                    .padding(12)
-                    .frame(minHeight: 220)
-                    .disabled(isLocked)
-                    .focused($editorFocused)
-                    .onChange(of: entryText) { _, newValue in
-                        wordCount = newValue.split(separator: " ").count
+                    .frame(maxWidth: .infinity, minHeight: 220, alignment: .center)
+                } else {
+                    if entryText.isEmpty {
+                        Text("Write about your day, your thoughts, your feelings…")
+                            .foregroundStyle(.white.opacity(0.3))
+                            .font(.body)
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .allowsHitTesting(false)
                     }
 
-                // transparent blocker on top - .disabled() alone doesn't
-                // always stop the keyboard from appearing on iOS
-                if isLocked {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture { }   // absorbs taps silently
+                    TextEditor(text: $entryText)
+                        .scrollContentBackground(.hidden)
+                        .foregroundStyle(.white)
+                        .font(.body)
+                        .padding(12)
+                        .frame(minHeight: 220)
+                        .focused($editorFocused)
+                        .onChange(of: entryText) { _, newValue in
+                            wordCount = newValue.split(separator: " ").count
+                        }
                 }
             }
             .frame(minHeight: 220)
