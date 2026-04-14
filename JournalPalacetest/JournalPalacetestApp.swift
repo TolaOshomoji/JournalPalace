@@ -14,9 +14,11 @@ struct JournalPalacetestApp: App {
     @State private var generationService = Self.makeGenerationService()
     private let container: ModelContainer = Self.makeContainer()
 
-    // set up SwiftData - only uses CloudKit if iCloud is actually available
-    // on a free dev account FileManager.ubiquityIdentityToken is nil so we
-    // skip the CloudKit attempt entirely and avoid the entitlement console spam
+    // Always use local-only SwiftData for now.
+    // CloudKit requires a paid Apple Developer account + iCloud capability
+    // in the entitlements file. Until that's set up, forcing CloudKit causes
+    // a fatal entitlement error on device even if iCloud is signed in.
+    // Switching to CloudKit later is a one-line change here.
     private static func makeContainer() -> ModelContainer {
         let schema = Schema([
             JournalEntry.self,
@@ -25,36 +27,14 @@ struct JournalPalacetestApp: App {
             UserProfile.self
         ])
 
-        let cloudKitID = "iCloud.dev.oshomoji.JournalPalacetest"
-
-        // only try CloudKit if the device actually has an iCloud account signed in
-        // AND the app has the required entitlements (paid dev account)
-        let iCloudAvailable = FileManager.default.ubiquityIdentityToken != nil
-
-        if iCloudAvailable {
-            if let cloudContainer = try? ModelContainer(
-                for: schema,
-                configurations: [ModelConfiguration(
-                    schema: schema,
-                    isStoredInMemoryOnly: false,
-                    cloudKitDatabase: .private(cloudKitID)
-                )]
-            ) {
-                #if DEBUG
-                print("[SwiftData] Using CloudKit-backed container")
-                #endif
-                return cloudContainer
-            }
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        guard let container = try? ModelContainer(for: schema, configurations: [config]) else {
+            fatalError("[SwiftData] Failed to create local ModelContainer.")
         }
-
-        // local-only storage - used on free dev accounts and simulator
         #if DEBUG
         print("[SwiftData] Using local-only container")
         #endif
-        return try! ModelContainer(
-            for: schema,
-            configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)]
-        )
+        return container
     }
 
     // in debug mode the app talks directly to HuggingFace using the key
