@@ -19,6 +19,7 @@ struct JournalEntryView: View {
     @State private var showValidationAlert: Bool = false
     @State private var showPendingAlert: Bool = false
     @State private var wordCount: Int = 0
+    @FocusState private var editorFocused: Bool
 
     private var hasPendingExhibit: Bool {
         generationService.pendingEntry != nil
@@ -84,6 +85,8 @@ struct JournalEntryView: View {
             Text("You already have a generated exhibit waiting for confirmation. Please accept or edit it before saving another entry.")
         }
         .onAppear {
+            // dismiss keyboard immediately if we land here while locked
+            if isLocked { editorFocused = false }
             if let entry = editingEntry {
                 entryText = entry.text
                 selectedEmotion = entry.emotionEnum
@@ -96,6 +99,12 @@ struct JournalEntryView: View {
             entryText = ""
             selectedEmotion = .neutral
             wordCount = 0
+        }
+        // Force-dismiss the keyboard the instant isLocked flips to true.
+        // Covers: tapping Save Entry with keyboard open, and switching
+        // back to this tab while generation is still running.
+        .onChange(of: isLocked) { _, locked in
+            if locked { editorFocused = false }
         }
     }
 
@@ -182,6 +191,7 @@ struct JournalEntryView: View {
                     .padding(12)
                     .frame(minHeight: 220)
                     .disabled(isLocked)
+                    .focused($editorFocused)
                     .onChange(of: entryText) { _, newValue in
                         wordCount = newValue.split(separator: " ").count
                     }
