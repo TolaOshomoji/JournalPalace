@@ -1,4 +1,7 @@
-// Views/JournalEntryView.swift
+// JournalEntryView.swift
+// The page where users write their journal entries.
+// I lock the text editor and emotion chips while an exhibit is generating
+// so the user can't start a new entry until they accept the current one.
 
 import SwiftUI
 import SwiftData
@@ -15,13 +18,26 @@ struct JournalEntryView: View {
     @State private var selectedEmotion: Emotion = .neutral
     @State private var showValidationAlert: Bool = false
     @State private var showPendingAlert: Bool = false
-    @State private var characterCount: Int = 0
+    @State private var wordCount: Int = 0
 
     private var hasPendingExhibit: Bool {
         generationService.pendingEntry != nil
     }
 
-    private let maxCharacters = 2000
+    /// True whenever the journal page should be fully locked:
+    /// generating, accepting room summaries, or exhibit is ready awaiting user decision.
+    private var isLocked: Bool {
+        generationService.isGenerating ||
+        generationService.isAccepting ||
+        generationService.exhibitReady
+    }
+
+    private var lockMessage: String {
+        if generationService.isGenerating { return "Generating your exhibit…" }
+        if generationService.isAccepting  { return "Updating your museum…" }
+        if generationService.exhibitReady { return "Review your exhibit before writing a new entry" }
+        return ""
+    }
 
     var body: some View {
         ZStack {
@@ -71,7 +87,7 @@ struct JournalEntryView: View {
             if let entry = editingEntry {
                 entryText = entry.text
                 selectedEmotion = entry.emotionEnum
-                characterCount = entry.text.count
+                wordCount = entry.text.split(separator: " ").count
             }
         }
         // Clear draft when the user accepts an exhibit
@@ -79,20 +95,19 @@ struct JournalEntryView: View {
             guard editingEntry == nil else { return }
             entryText = ""
             selectedEmotion = .neutral
-            characterCount = 0
+            wordCount = 0
         }
     }
 
     // MARK: - Sub-views
-
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(Date.now.formatted(date: .complete, time: .omitted))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundStyle(.white.opacity(0.5))
             Text(editingEntry == nil ? "Today's Entry" : "Editing Entry")
                 .font(.system(size: 26, weight: .bold, design: .serif))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
         }
     }
 
@@ -100,7 +115,7 @@ struct JournalEntryView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("How are you feeling?")
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundStyle(.white.opacity(0.7))
 
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
@@ -112,8 +127,10 @@ struct JournalEntryView: View {
                             selectedEmotion = emotion
                         }
                     }
+                    .opacity(isLocked ? 0.4 : 1.0)
                 }
             }
+            .allowsHitTesting(!isLocked)
         }
     }
 
@@ -121,37 +138,66 @@ struct JournalEntryView: View {
         VStack(alignment: .trailing, spacing: 6) {
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 16)
-                    .fill(Color.white.opacity(0.07))
+                    .fill(Color.white.opacity(isLocked ? 0.03 : 0.07))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16)
-                            .stroke(selectedEmotion.color.opacity(0.4), lineWidth: 1.5)
+                            .stroke(
+                                isLocked
+                                    ? Color.white.opacity(0.1)
+                                    : selectedEmotion.color.opacity(0.4),
+                                lineWidth: 1.5
+                            )
                     )
 
-                if entryText.isEmpty {
+                if entryText.isEmpty && !isLocked {
                     Text("Write about your day, your thoughts, your feelings…")
-                        .foregroundColor(.white.opacity(0.3))
+                        .foregroundStyle(.white.opacity(0.3))
                         .font(.body)
                         .padding(16)
                 }
 
+                if isLocked {
+                    HStack(spacing: 8) {
+                        if generationService.isGenerating || generationService.isAccepting {
+                            ProgressView()
+                                .tint(.white.opacity(0.4))
+                                .scaleEffect(0.8)
+                        } else {
+                            Image(systemName: "lock.fill")
+                                .foregroundStyle(.white.opacity(0.3))
+                        }
+                        Text(lockMessage)
+                            .font(.body)
+                            .foregroundStyle(.white.opacity(0.3))
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                }
+
                 TextEditor(text: $entryText)
                     .scrollContentBackground(.hidden)
-                    .foregroundColor(.white)
+                    .foregroundStyle(isLocked ? .white.opacity(0.2) : .white)
                     .font(.body)
                     .padding(12)
                     .frame(minHeight: 220)
+                    .disabled(isLocked)
                     .onChange(of: entryText) { _, newValue in
-                        characterCount = newValue.count
-                        if newValue.count > maxCharacters {
-                            entryText = String(newValue.prefix(maxCharacters))
-                        }
+                        wordCount = newValue.split(separator: " ").count
                     }
             }
             .frame(minHeight: 220)
+            .allowsHitTesting(!isLocked)
 
-            Text("\(characterCount)/\(maxCharacters)")
-                .font(.caption2)
-                .foregroundColor(.white.opacity(0.4))
+            HStack {
+                Text("\(wordCount) word\(wordCount == 1 ? "" : "s")")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.4))
+                Spacer()
+                Text("No limit — AI will summarize for you")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.25))
+            }
         }
     }
 
@@ -170,18 +216,23 @@ struct JournalEntryView: View {
                             .tint(.black)
                             .padding(.trailing, 4)
                         Text("Generating…")
+                    } else if generationService.isAccepting {
+                        ProgressView()
+                            .tint(.black)
+                            .padding(.trailing, 4)
+                        Text("Updating Museum…")
                     } else {
                         Image(systemName: "sparkles")
                         Text("Save Entry")
                     }
                 }
                 .font(.headline)
-                .foregroundColor(.black)
+                .foregroundStyle(.black)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 .background(
                     Group {
-                        if hasPendingExhibit || generationService.isGenerating {
+                        if isLocked {
                             LinearGradient(
                                 colors: [Color.gray.opacity(0.5), Color.gray.opacity(0.4)],
                                 startPoint: .leading,
@@ -198,22 +249,26 @@ struct JournalEntryView: View {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .shadow(
-                    color: hasPendingExhibit ? .clear : selectedEmotion.color.opacity(0.4),
+                    color: isLocked ? .clear : selectedEmotion.color.opacity(0.4),
                     radius: 10, x: 0, y: 5
                 )
             }
-            .disabled(generationService.isGenerating)
+            .disabled(isLocked)
 
-            // Inline warning when a pending exhibit blocks saving
-            if hasPendingExhibit && !generationService.isGenerating {
+            // Inline warning when locked
+            if isLocked {
                 HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    Image(systemName: generationService.exhibitReady ? "lock.fill" : "exclamationmark.triangle.fill")
                         .font(.caption)
-                    Text("Accept or edit your current exhibit before saving a new entry.")
-                        .font(.caption)
-                        .multilineTextAlignment(.center)
+                    Text(
+                        generationService.exhibitReady
+                            ? "Accept or tap \"Edit & Regenerate\" before saving a new entry."
+                            : "Please wait until the current exhibit finishes generating."
+                    )
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
                 }
-                .foregroundColor(.orange)
+                .foregroundStyle(.orange)
                 .padding(.horizontal, 8)
             }
         }
@@ -261,7 +316,7 @@ struct EmotionChip: View {
                     .font(.system(size: 22))
                 Text(emotion.rawValue)
                     .font(.system(size: 9, weight: .medium))
-                    .foregroundColor(isSelected ? .black : .white.opacity(0.6))
+                    .foregroundStyle(isSelected ? .black : .white.opacity(0.6))
                     .lineLimit(1)
             }
             .padding(.vertical, 8)
@@ -280,12 +335,12 @@ struct EmotionChip: View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        JournalEntryView()
-            .environment(ExhibitGenerationService(
-                aiService: HuggingFaceImageService(apiKey: "preview")
-            ))
-            .modelContainer(for: [JournalEntry.self], inMemory: true)
-    }
-}
+//#Preview {
+//    NavigationStack {
+//        JournalEntryView()
+//            .environment(ExhibitGenerationService(
+//                aiService: HuggingFaceImageService(apiKey: "preview")
+//            ))
+//            .modelContainer(for: [JournalEntry.self], inMemory: true)
+//    }
+//}

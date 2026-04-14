@@ -1,4 +1,6 @@
-// Views/ProfileView.swift
+// ProfileView.swift
+// Shows the user's profile info and lets them edit it.
+// Also has a debug-only section to wipe all data, which I use during testing.
 
 import SwiftUI
 import SwiftData
@@ -42,8 +44,10 @@ struct ProfileView: View {
                             editForm
                         }
 
-                        // Debug: Reset all data
+                        // Debug reset — only compiled/visible in DEBUG builds
+                        #if DEBUG
                         debugResetSection
+                        #endif
 
                         Spacer(minLength: 40)
                     }
@@ -60,7 +64,7 @@ struct ProfileView: View {
                         else { beginEditing() }
                         withAnimation { isEditing.toggle() }
                     }
-                    .foregroundColor(.yellow)
+                    .foregroundStyle(.yellow)
                     .fontWeight(.semibold)
                 }
             }
@@ -88,7 +92,7 @@ struct ProfileView: View {
                 } else {
                     Text(initials)
                         .font(.system(size: 36, weight: .bold, design: .serif))
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                 }
 
                 if isEditing {
@@ -98,7 +102,7 @@ struct ProfileView: View {
                                 .fill(Color.black.opacity(0.5))
                                 .frame(width: 100, height: 100)
                             Image(systemName: "camera.fill")
-                                .foregroundColor(.white)
+                                .foregroundStyle(.white)
                                 .font(.title2)
                         }
                     }
@@ -118,18 +122,18 @@ struct ProfileView: View {
             VStack(spacing: 4) {
                 Text(profile?.name.isEmpty == false ? profile!.name : "Curator")
                     .font(.system(size: 22, weight: .bold, design: .serif))
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
 
                 if let username = profile?.username, !username.isEmpty {
                     Text("@\(username)")
                         .font(.subheadline)
-                        .foregroundColor(.yellow.opacity(0.8))
+                        .foregroundStyle(.yellow.opacity(0.8))
                 }
 
                 if let bio = profile?.bio, !bio.isEmpty {
                     Text(bio)
                         .font(.system(size: 14, design: .serif))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundStyle(.white.opacity(0.6))
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 40)
                         .italic()
@@ -176,7 +180,7 @@ struct ProfileView: View {
         return VStack(alignment: .leading, spacing: 14) {
             Text("Emotion Breakdown")
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
                 .padding(.horizontal, 24)
 
             VStack(spacing: 10) {
@@ -198,7 +202,7 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Edit Profile")
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
 
             VStack(spacing: 12) {
                 ProfileField(label: "Name", text: $editName)
@@ -271,6 +275,7 @@ struct ProfileView: View {
 
     // MARK: - Debug Reset
 
+    #if DEBUG
     private var debugResetSection: some View {
         VStack(spacing: 8) {
             Divider()
@@ -279,7 +284,7 @@ struct ProfileView: View {
 
             Text("RESET ALL DATA")
                 .font(.caption2)
-                .foregroundColor(.white.opacity(0.25))
+                .foregroundStyle(.white.opacity(0.25))
                 .tracking(3)
 
             Button(role: .destructive) {
@@ -287,11 +292,11 @@ struct ProfileView: View {
             } label: {
                 Label("Clear All Data", systemImage: "trash.fill")
                     .font(.subheadline.bold())
-                    .foregroundColor(.red.opacity(0.7))
+                    .foregroundStyle(.red.opacity(0.7))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background(Color.red.opacity(0.08))
-                    .cornerRadius(12)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.red.opacity(0.2), lineWidth: 1))
             }
             .padding(.horizontal)
@@ -308,6 +313,7 @@ struct ProfileView: View {
         }
         .padding(.top, 8)
     }
+    #endif
 
     private func resetAllData() {
         // 1. Delete image files from Documents directory
@@ -343,10 +349,10 @@ struct StatCell: View {
         VStack(spacing: 2) {
             Text(value)
                 .font(.system(size: 22, weight: .bold, design: .monospaced))
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
             Text(label)
                 .font(.caption2)
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundStyle(.white.opacity(0.5))
         }
         .frame(maxWidth: .infinity)
     }
@@ -365,7 +371,7 @@ struct EmotionBar: View {
 
             Text(emotion.rawValue)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundStyle(.white.opacity(0.7))
                 .frame(width: 70, alignment: .leading)
 
             GeometryReader { geo in
@@ -382,7 +388,7 @@ struct EmotionBar: View {
 
             Text("\(count)")
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundStyle(.white.opacity(0.5))
                 .frame(width: 24, alignment: .trailing)
         }
     }
@@ -397,23 +403,23 @@ struct ProfileField: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundStyle(.white.opacity(0.5))
 
             if isMultiline {
                 TextEditor(text: $text)
                     .scrollContentBackground(.hidden)
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .frame(height: 80)
                     .padding(10)
                     .background(Color.white.opacity(0.07))
-                    .cornerRadius(10)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
             } else {
                 TextField(label, text: $text)
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                     .tint(.yellow)
                     .padding(10)
                     .background(Color.white.opacity(0.07))
-                    .cornerRadius(10)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
             }
         }
     }

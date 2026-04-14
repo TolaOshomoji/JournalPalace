@@ -1,11 +1,12 @@
-// Views/PanoramaRoomView.swift
-// Wraps the room summary image onto the inside of a 3D sphere.
-// The user can drag to look around in any direction, just like Google Street View.
+// PanoramaRoomView.swift
+// Takes an image and maps it onto the inside of a 3D sphere using SceneKit.
+// The camera sits at the center so when you drag around it feels like
+// you're actually standing inside the room looking around.
 
 import SwiftUI
 import SceneKit
 
-// MARK: - Entry point presented as a fullScreenCover
+// MARK: - SwiftUI wrapper view (presented as fullScreenCover)
 
 struct PanoramaRoomView: View {
     let roomTitle: String
@@ -87,7 +88,7 @@ struct PanoramaRoomView: View {
     }
 }
 
-// MARK: - SceneKit panorama renderer
+// MARK: - SceneKit renderer (UIViewRepresentable)
 
 struct PanoramaSceneView: UIViewRepresentable {
     let image: UIImage

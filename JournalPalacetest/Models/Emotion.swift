@@ -1,4 +1,7 @@
-// Models/Emotion.swift
+// Emotion.swift
+// I based these on Paul Ekman's 6 basic emotions and added a neutral
+// category for entries that don't really fit any of the six.
+// Each emotion gets a color and emoji for the UI and a room name for the museum.
 
 import SwiftUI
 

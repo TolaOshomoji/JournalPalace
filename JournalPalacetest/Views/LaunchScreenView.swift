@@ -1,6 +1,6 @@
-// Views/LaunchScreenView.swift
-// Animated splash screen shown briefly when the app starts.
-// Transitions into the main app content after the animation completes.
+// LaunchScreenView.swift
+// Animated splash screen that plays when the app starts.
+// After the animation finishes it swaps itself out for the real app content.
 
 import SwiftUI
 import SwiftData
@@ -79,12 +79,12 @@ struct LaunchScreenView: View {
                 VStack(spacing: 6) {
                     Text("Journal Palace")
                         .font(.system(size: 38, weight: .bold, design: .serif))
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                         .opacity(titleOpacity)
 
                     Text("Your memories, immortalized")
                         .font(.system(size: 15, weight: .light, design: .serif))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundStyle(.white.opacity(0.6))
                         .italic()
                         .opacity(subtitleOpacity)
                 }
@@ -133,9 +133,9 @@ struct LaunchScreenView: View {
     }
 }
 
-// MARK: - Thin wrapper so LaunchScreenView can hand off to ContentView
-// (ContentView's @Environment values are injected at the App level, not here,
-//  so we just swap the view — the environments propagate automatically.)
+// wrapper that lets LaunchScreenView hand off to ContentView
+// the environment values get injected at the App level so they just
+// propagate down automatically when the view swaps
 
 private struct ContentViewWrapper: View {
     var body: some View {

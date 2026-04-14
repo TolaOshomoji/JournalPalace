@@ -1,5 +1,9 @@
-// Services/ExhibitGenerationService.swift
-// Orchestrates entry exhibit + room summary generation.
+// ExhibitGenerationService.swift
+// This is basically the brain of the app - it coordinates everything that
+// happens after the user taps Save Entry.
+// Phase 1 generates the individual exhibit image for the entry.
+// Phase 2 only runs after the user taps Accept, and updates the room
+// summary and Overall Room so confirmed entries are the only ones that count.
 
 import Foundation
 import Observation
@@ -9,24 +13,28 @@ import SwiftData
 @Observable
 final class ExhibitGenerationService {
 
-    var isGenerating: Bool = false      // Phase 1: generating individual exhibit
-    var isAccepting: Bool = false       // Phase 2: generating room summaries on accept
+    var isGenerating: Bool = false      // true during Phase 1
+    var isAccepting: Bool = false       // true during Phase 2 (after user taps Accept)
     var exhibitReady: Bool = false
+    var summaryReady: Bool = false      // briefly true after Phase 2 - used to fire the museum notification
     var pendingEntry: JournalEntry?
-    var allEntriesSnapshot: [JournalEntry] = []   // stored so accept can use them
+    var allEntriesSnapshot: [JournalEntry] = []   // snapshot taken at save time, used in Phase 2
     var error: String?
-    /// Bumped every time an exhibit is accepted — JournalEntryView observes this to clear its draft
+    // I bump this UUID every time the user accepts an exhibit so JournalEntryView
+    // knows to clear the text field
     var journalResetToken: UUID = UUID()
-    /// Stored (not computed) so @Observable fires SwiftUI updates reliably
+    // stored property (not computed) so @Observable actually fires SwiftUI updates
     var showExhibitTab: Bool = false
 
-    private let aiService: AIImageServiceProtocol
+    private let aiService: any AIImageServiceProtocol
+    private let summarizer: any AISummarizationServiceProtocol
 
-    init(aiService: AIImageServiceProtocol) {
+    init(aiService: any AIImageServiceProtocol, summarizer: any AISummarizationServiceProtocol) {
         self.aiService = aiService
+        self.summarizer = summarizer
     }
 
-    // MARK: - Phase 1: Generate individual exhibit image only
+    // MARK: - Phase 1: just the exhibit image
 
     func generateExhibit(
         for entry: JournalEntry,
@@ -43,32 +51,52 @@ final class ExhibitGenerationService {
 
         Task { @MainActor in
             do {
-                // Phase 1: Individual exhibit image only
-                let prompt = PromptBuilder.exhibitPrompt(entry: entry.text, emotion: entry.emotionEnum)
-                print("🎨 [Phase 1] Sending prompt to model:\n\(prompt)")
+                #if DEBUG
+                print("📝 [Phase 1a] Summarizing entry (\(entry.text.split(separator: " ").count) words)…")
+                #endif
+                let summary = try await summarizer.summarize(text: entry.text, emotion: entry.emotionEnum)
+                #if DEBUG
+                print("✅ [Phase 1a] Summary: \(summary)")
+                #endif
+                // save the summary on the entry so Phase 2 can reuse it
+                entry.summary = summary
+
+                let prompt = PromptBuilder.exhibitPrompt(summary: summary, emotion: entry.emotionEnum)
+                #if DEBUG
+                print("🎨 [Phase 1b] Sending prompt to model:\n\(prompt)")
+                #endif
 
                 let imageURL = try await aiService.generateImage(prompt: prompt)
-                print("✅ [Phase 1] Image URL received: \(imageURL)")
+                #if DEBUG
+                print("✅ [Phase 1b] Image URL received: \(imageURL)")
+                #endif
 
                 let imageData = try await aiService.fetchImageData(from: imageURL)
-                print("✅ [Phase 1] Image data size: \(imageData.count) bytes")
+                #if DEBUG
+                print("✅ [Phase 1b] Image data size: \(imageData.count) bytes")
+                #endif
 
                 entry.exhibitImageURL = imageURL.absoluteString
-                entry.exhibitImageData = imageData  // in-memory fallback
-                // Store relative path so image persists across app launches
                 if let relativePath = try? ImageStorageService.shared.save(data: imageData) {
                     entry.exhibitImagePath = relativePath
+                    entry.exhibitImageData = nil  // no need to keep the blob in SwiftData
+                } else {
+                    entry.exhibitImageData = imageData  // file save failed, keep it in memory
                 }
 
                 try modelContext.save()
+                #if DEBUG
                 print("✅ [Phase 1] Entry saved to SwiftData")
+                #endif
 
                 isGenerating = false
                 exhibitReady = true
                 showExhibitTab = true
             } catch {
+                #if DEBUG
                 print("❌ [Phase 1] generateExhibit failed: \(error)")
                 print("❌ [Phase 1] Localized: \(error.localizedDescription)")
+                #endif
                 self.error = error.localizedDescription
                 isGenerating = false
                 exhibitReady = false
@@ -77,7 +105,7 @@ final class ExhibitGenerationService {
         }
     }
 
-    // MARK: - Accept exhibit + Phase 2: Generate room & overall summaries
+    // MARK: - Phase 2: runs when user taps Accept
 
     func acceptExhibit(modelContext: ModelContext) {
         guard let entry = pendingEntry else { return }
@@ -87,43 +115,54 @@ final class ExhibitGenerationService {
 
         Task { @MainActor in
             do {
-                // Phase 2a: Emotion room summary
-                let sameEmotionEntries = allEntriesSnapshot
+                // grab summaries from entries with the same emotion + the new one
+                let sameEmotionSummaries = allEntriesSnapshot
                     .filter { $0.emotion == entry.emotion && $0.id != entry.id }
-                    .map(\.text) + [entry.text]
+                    .map { $0.summary ?? $0.text } + [entry.summary ?? entry.text]
                 let roomPrompt = PromptBuilder.roomSummaryPrompt(
-                    entries: sameEmotionEntries,
+                    summaries: sameEmotionSummaries,
                     emotion: entry.emotionEnum
                 )
+                #if DEBUG
                 print("🏛 [Phase 2a] Room summary prompt:\n\(roomPrompt)")
+                #endif
                 let roomImageURL = try await aiService.generateImage(prompt: roomPrompt)
                 let roomImageData = try await aiService.fetchImageData(from: roomImageURL)
+                #if DEBUG
                 print("✅ [Phase 2a] Room summary image size: \(roomImageData.count) bytes")
-                upsertRoomSummary(emotion: entry.emotionEnum, imageData: roomImageData, context: modelContext)
+                #endif
+                upsertRoomSummary(emotion: entry.emotionEnum, imageData: roomImageData, entryCount: sameEmotionSummaries.count, context: modelContext)
 
-                // Phase 2b: Overall room summary
-                let allTexts = allEntriesSnapshot.map(\.text) + [entry.text]
-                let overallPrompt = PromptBuilder.overallSummaryPrompt(entries: allTexts)
+                // now do the Overall Room with everything
+                let allSummaries = allEntriesSnapshot.map { $0.summary ?? $0.text } + [entry.summary ?? entry.text]
+                let overallPrompt = PromptBuilder.overallSummaryPrompt(summaries: allSummaries)
+                #if DEBUG
                 print("🌍 [Phase 2b] Overall summary prompt:\n\(overallPrompt)")
+                #endif
                 let overallURL = try await aiService.generateImage(prompt: overallPrompt)
                 let overallData = try await aiService.fetchImageData(from: overallURL)
+                #if DEBUG
                 print("✅ [Phase 2b] Overall summary image size: \(overallData.count) bytes")
-                upsertRoomSummary(emotion: nil, imageData: overallData, context: modelContext)
+                #endif
+                upsertRoomSummary(emotion: nil, imageData: overallData, entryCount: allSummaries.count, context: modelContext)
 
-                // Now confirm the entry
                 entry.isConfirmed = true
                 try modelContext.save()
+                #if DEBUG
                 print("✅ [Phase 2] Entry confirmed and saved to SwiftData")
+                #endif
 
-                // Clear all state
                 pendingEntry = nil
                 allEntriesSnapshot = []
                 isAccepting = false
                 showExhibitTab = false
                 journalResetToken = UUID()
+                summaryReady = true
             } catch {
+                #if DEBUG
                 print("❌ [Phase 2] acceptExhibit failed: \(error)")
                 print("❌ [Phase 2] Localized: \(error.localizedDescription)")
+                #endif
                 self.error = error.localizedDescription
                 isAccepting = false
                 exhibitReady = true
@@ -132,12 +171,14 @@ final class ExhibitGenerationService {
         }
     }
 
-    // MARK: - Discard / edit — returns entry back for re-editing
+    // MARK: - Edit & Regenerate - sends the entry back to the journal page
+
     func discardAndEdit() -> JournalEntry? {
         let entry = pendingEntry
         pendingEntry = nil
         allEntriesSnapshot = []
         exhibitReady = false
+        summaryReady = false
         error = nil
         isGenerating = false
         isAccepting = false
@@ -145,26 +186,36 @@ final class ExhibitGenerationService {
         return entry
     }
 
-    // MARK: - Helpers
+    // MARK: - Private helpers
 
-    private func upsertRoomSummary(emotion: Emotion?, imageData: Data, context: ModelContext) {
+    private func upsertRoomSummary(emotion: Emotion?, imageData: Data, entryCount: Int = 0, context: ModelContext) {
         let emotionRaw = emotion?.rawValue
         let descriptor = FetchDescriptor<RoomSummary>()
         let all = (try? context.fetch(descriptor)) ?? []
 
-        // Save image to Documents and get relative path
         let relativePath = try? ImageStorageService.shared.save(data: imageData)
 
         if let existing = all.first(where: { $0.emotion == emotionRaw }) {
-            // Delete old file before replacing
-            if let oldPath = existing.imagePath {
-                ImageStorageService.shared.delete(relativePath: oldPath)
+            // archive the old image before overwriting it
+            if existing.imagePath != nil || existing.imageData != nil {
+                let historyEntry = RoomSummaryHistory(
+                    emotion: existing.emotionEnum,
+                    imagePath: existing.imagePath,
+                    imageData: existing.imageData,
+                    entryCount: entryCount
+                )
+                context.insert(historyEntry)
+                #if DEBUG
+                print("📚 [History] Archived previous \(emotion?.rawValue ?? "overall") room summary")
+                #endif
             }
-            existing.imageData = imageData
             existing.imagePath = relativePath
+            existing.imageData = relativePath != nil ? nil : imageData
             existing.updatedAt = .now
         } else {
-            let summary = RoomSummary(emotion: emotion, imageData: imageData, imagePath: relativePath)
+            // first time this room has ever been generated
+            let imgData: Data? = relativePath != nil ? nil : imageData
+            let summary = RoomSummary(emotion: emotion, imageData: imgData, imagePath: relativePath)
             context.insert(summary)
         }
     }

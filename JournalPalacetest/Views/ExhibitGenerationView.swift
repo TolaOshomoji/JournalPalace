@@ -1,4 +1,7 @@
-// Views/ExhibitGenerationView.swift
+// ExhibitGenerationView.swift
+// Shows up while the AI is generating an exhibit for a journal entry.
+// Phase 1 is the individual exhibit image, Phase 2 updates the room summaries.
+// The user can accept the result or go back and edit their entry.
 
 import SwiftUI
 import SwiftData
@@ -22,11 +25,11 @@ struct ExhibitGenerationView: View {
                     VStack(spacing: 6) {
                         Text("Exhibit Generation")
                             .font(.system(size: 28, weight: .bold, design: .serif))
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                         if let entry = generationService.pendingEntry {
                             Text(entry.emotionEnum.roomName)
                                 .font(.subheadline)
-                                .foregroundColor(entry.emotionEnum.color)
+                                .foregroundStyle(entry.emotionEnum.color)
                         }
                     }
                     .padding(.top, 16)
@@ -41,7 +44,7 @@ struct ExhibitGenerationView: View {
                         errorView(message: errorMsg)
                     } else {
                         Text("Waiting for entry…")
-                            .foregroundColor(.white.opacity(0.5))
+                            .foregroundStyle(.white.opacity(0.5))
                             .padding(.top, 60)
                     }
 
@@ -67,10 +70,10 @@ struct ExhibitGenerationView: View {
             VStack(spacing: 8) {
                 Text("Creating Your Exhibit…")
                     .font(.system(size: 20, weight: .semibold, design: .serif))
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                 Text("The AI is painting your memory")
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundStyle(.white.opacity(0.5))
                     .italic()
             }
 
@@ -92,10 +95,10 @@ struct ExhibitGenerationView: View {
             VStack(spacing: 8) {
                 Text("Updating Your Museum…")
                     .font(.system(size: 20, weight: .semibold, design: .serif))
-                    .foregroundColor(.white)
+                    .foregroundStyle(.white)
                 Text("Regenerating room summaries")
                     .font(.subheadline)
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundStyle(.white.opacity(0.5))
                     .italic()
             }
 
@@ -139,9 +142,9 @@ struct ExhibitGenerationView: View {
                         VStack(spacing: 8) {
                             Image(systemName: "photo.artframe")
                                 .font(.largeTitle)
-                                .foregroundColor(.white.opacity(0.3))
+                                .foregroundStyle(.white.opacity(0.3))
                             Text("Exhibit Generated")
-                                .foregroundColor(.white.opacity(0.4))
+                                .foregroundStyle(.white.opacity(0.4))
                         }
                     )
             }
@@ -151,14 +154,14 @@ struct ExhibitGenerationView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(entry.emotionEnum.color.opacity(0.2))
-                .foregroundColor(entry.emotionEnum.color)
+                .foregroundStyle(entry.emotionEnum.color)
                 .clipShape(Capsule())
                 .opacity(imageRevealed ? 1 : 0)
                 .animation(.easeOut(duration: 0.3).delay(0.3), value: imageRevealed)
 
             Text(entry.text.prefix(120) + (entry.text.count > 120 ? "…" : ""))
                 .font(.system(size: 14, design: .serif))
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundStyle(.white.opacity(0.6))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
 
@@ -168,11 +171,11 @@ struct ExhibitGenerationView: View {
                 } label: {
                     Label("Accept Exhibit", systemImage: "checkmark.seal.fill")
                         .font(.headline)
-                        .foregroundColor(.black)
+                        .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                         .background(LinearGradient(colors: [.yellow, .orange], startPoint: .leading, endPoint: .trailing))
-                        .cornerRadius(14)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
 
                 Button {
@@ -180,11 +183,11 @@ struct ExhibitGenerationView: View {
                 } label: {
                     Label("Edit & Regenerate", systemImage: "pencil.and.outline")
                         .font(.headline)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
                         .background(Color.white.opacity(0.1))
-                        .cornerRadius(14)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
                         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.2), lineWidth: 1))
                 }
             }
@@ -197,13 +200,13 @@ struct ExhibitGenerationView: View {
         VStack(spacing: 20) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 52))
-                .foregroundColor(.orange)
+                .foregroundStyle(.orange)
             Text("Generation Failed")
                 .font(.title3.bold())
-                .foregroundColor(.white)
+                .foregroundStyle(.white)
             Text(message)
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.6))
+                .foregroundStyle(.white.opacity(0.6))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
 
@@ -215,11 +218,11 @@ struct ExhibitGenerationView: View {
                     } label: {
                         Label("Retry", systemImage: "arrow.clockwise")
                             .font(.headline)
-                            .foregroundColor(.black)
+                            .foregroundStyle(.black)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                             .background(LinearGradient(colors: [.yellow, .orange], startPoint: .leading, endPoint: .trailing))
-                            .cornerRadius(14)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
 
                     Button {
@@ -227,11 +230,11 @@ struct ExhibitGenerationView: View {
                     } label: {
                         Label("Edit Entry & Try Again", systemImage: "pencil.and.outline")
                             .font(.headline)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                             .background(Color.white.opacity(0.1))
-                            .cornerRadius(14)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.2), lineWidth: 1))
                     }
                 }
@@ -296,11 +299,11 @@ struct GenerationStep: View {
                     .frame(width: 32, height: 32)
                 Image(systemName: done ? "checkmark" : icon)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(done ? .green : (isActive ? .yellow : .white.opacity(0.3)))
+                    .foregroundStyle(done ? .green : (isActive ? .yellow : .white.opacity(0.3)))
             }
             Text(label)
                 .font(.subheadline)
-                .foregroundColor(done ? .white : (isActive ? .yellow : .white.opacity(0.4)))
+                .foregroundStyle(done ? .white : (isActive ? .yellow : .white.opacity(0.4)))
             Spacer()
             if isActive {
                 ProgressView()
@@ -311,10 +314,10 @@ struct GenerationStep: View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        ExhibitGenerationView(onAccepted: {}, onEdit: { _ in })
-            .environment(ExhibitGenerationService(aiService: MockAIImageService()))
-            .modelContainer(for: [JournalEntry.self, RoomSummary.self], inMemory: true)
-    }
-}
+//#Preview {
+//    NavigationStack {
+//        ExhibitGenerationView(onAccepted: {}, onEdit: { _ in })
+//            .environment(ExhibitGenerationService(aiService: MockAIImageService()))
+//            .modelContainer(for: [JournalEntry.self, RoomSummary.self], inMemory: true)
+//    }
+//}

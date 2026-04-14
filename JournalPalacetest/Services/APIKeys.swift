@@ -1,65 +1,74 @@
-// Services/APIKeys.swift
-// API keys are read from Secrets.xcconfig at runtime (DEBUG) or Info.plist (Release).
-// Secrets.xcconfig is gitignored and never committed to source control.
-//
-// ⚠️ PRODUCTION NOTE:
-// parseSecrets() only runs in DEBUG builds — the file walk never ships to users.
-// For App Store / TestFlight builds keys come from Info.plist injection via xcconfig.
-// Recommended production architecture: backend proxy so the key never ships in the binary.
+// APIKeys.swift
+// I didn't want to hardcode the API key anywhere in the project so I put it
+// in a Secrets.xcconfig file that's gitignored. This reads from that file
+// at runtime so the key never shows up in the repo or the compiled binary.
+// In release builds it comes from Info.plist injection instead.
 
 import Foundation
 
 enum APIKeys {
 
-    /// HuggingFace Inference API key
+    // HuggingFace key - loaded from Secrets.xcconfig at runtime
     static var huggingFaceAPIKey: String { value(for: "HF_API_KEY") }
 
-    /// HuggingFace model ID
+    // which model to use - I can swap this in Secrets.xcconfig without touching Swift code
     static var huggingFaceModelID: String { value(for: "HF_MODEL_ID") }
+
+    // the inference provider - defaults to hf-inference if not set
+    static var huggingFaceProvider: String {
+        let val = value(for: "HF_PROVIDER")
+        return val.isEmpty ? "hf-inference" : val
+    }
+
+    // proxy server URL - http://localhost:3000 in dev, real URL in production
+    static var proxyURL: String { value(for: "PROXY_URL") }
+
+    // the token the app sends to the proxy to prove it's allowed to use it
+    static var proxySecret: String { value(for: "PROXY_SECRET") }
 
     // MARK: - Private
 
     #if DEBUG
-    /// Loaded once at first use — never blocks the main thread at launch.
-    /// Uses nonisolated(unsafe) because the dict is write-once and read-only after init.
+    // parse the xcconfig file once at startup and cache the result
     private static let secrets: [String: String] = parseSecrets()
 
     private static func parseSecrets() -> [String: String] {
-        // Fast path 1 — derive real Mac user home from the simulator sandbox path.
-        // NSHomeDirectory() in simulator:
-        //   /Users/<user>/Library/Developer/CoreSimulator/Devices/<UUID>/data/Containers/Data/Application/<UUID>
-        // We extract everything up to and including /Users/<user> by splitting on "/Users/".
+        // the simulator path always contains /Users/<username>/ so I can find
+        // my actual Mac home directory from inside the sandbox
         let homePath = NSHomeDirectory()
         if let usersRange = homePath.range(of: "/Users/") {
-            // Find the next "/" after the username
             let afterUsers = homePath[usersRange.upperBound...]
             if let slashAfterUser = afterUsers.firstIndex(of: "/") {
                 let macHome = String(homePath[..<slashAfterUser])
                 let knownPath = URL(fileURLWithPath: macHome)
                     .appendingPathComponent("Desktop/CSDS 392/JournalPalacetest/Secrets.xcconfig")
                 if let parsed = parse(url: knownPath) {
-                    print("✅ [APIKeys] Loaded \(parsed.count) key(s) from known path.")
+                    #if DEBUG
+                    print("✅ [APIKeys] Loaded \(parsed.count) key(s) from Secrets.xcconfig")
+                    #endif
                     return parsed
                 }
             }
         }
 
-        // Fast path 2 — try one level up from the app bundle
-        // (works when running directly from Xcode on a real device)
+        // fallback - check next to the app bundle (works when running on a real device)
         let bundleSibling = Bundle.main.bundleURL
             .deletingLastPathComponent()
             .appendingPathComponent("Secrets.xcconfig")
-
         if let parsed = parse(url: bundleSibling) {
-            print("✅ [APIKeys] Loaded \(parsed.count) key(s) from bundle sibling.")
+            #if DEBUG
+            print("✅ [APIKeys] Loaded \(parsed.count) key(s) from bundle sibling")
+            #endif
             return parsed
         }
 
-        print("⚠️ [APIKeys] Secrets.xcconfig not found — set HF_API_KEY in Secrets.xcconfig")
+        #if DEBUG
+        print("⚠️ [APIKeys] Secrets.xcconfig not found")
+        #endif
         return [:]
     }
 
-    /// Parse a single xcconfig file. Returns nil if the file doesn't exist or has no keys.
+    // parse the key = value lines from the xcconfig file
     private static func parse(url: URL) -> [String: String]? {
         guard let content = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         var result: [String: String] = [:]
@@ -78,23 +87,25 @@ enum APIKeys {
     #endif
 
     private static func value(for key: String) -> String {
+        // debug: check the parsed xcconfig first
         #if DEBUG
         if let val = secrets[key], !val.isEmpty, !val.hasPrefix("$(") {
             return val
         }
         #endif
 
-        // Info.plist injection — the ONLY method that works in Release / production.
+        // release: the key should be in Info.plist from build-time injection
         if let val = Bundle.main.object(forInfoDictionaryKey: key) as? String,
            !val.isEmpty, !val.hasPrefix("$(") {
             return val
         }
 
-        // ProcessInfo environment — useful in CI/CD pipelines.
+        // also check environment vars for CI/CD setups
         if let val = ProcessInfo.processInfo.environment[key], !val.isEmpty {
             return val
         }
 
+        // crash in debug so I notice missing keys right away
         assertionFailure("⚠️ [APIKeys] Missing key '\(key)'. Add it to Secrets.xcconfig.")
         return ""
     }

@@ -1,5 +1,7 @@
-// Views/MainTabView.swift
-// Root navigation after login: tab bar + exhibit-ready alert + generation flow routing.
+// MainTabView.swift
+// Root view after login. Has the custom tab bar at the bottom and handles
+// all the cross-tab stuff like auto-switching to the Exhibit tab when
+// generation starts and showing alerts when things finish.
 
 import SwiftUI
 import SwiftData
@@ -8,6 +10,7 @@ struct MainTabView: View {
     @Environment(ExhibitGenerationService.self) private var generationService
     @State private var selectedTab: AppTab = .journal
     @State private var showExhibitAlert: Bool = false
+    @State private var showSummaryAlert: Bool = false
     @State private var showExhibitSheet: Bool = false
     @State private var editingEntry: JournalEntry? = nil
 
@@ -94,12 +97,23 @@ struct MainTabView: View {
         }
         // Exhibit-ready alert when user is on another tab
         .alert("Your Exhibit Is Ready!", isPresented: $showExhibitAlert) {
-            Button("See") {
-                selectedTab = .exhibit
-            }
+            Button("See") { selectedTab = .exhibit }
             Button("Later", role: .cancel) {}
         } message: {
             Text("Your journal entry has been transformed into an exhibit. Tap 'See' to review it.")
+        }
+        // Museum updated alert — fires when Phase 2 (room summaries) finishes
+        .onChange(of: generationService.summaryReady) { _, ready in
+            if ready {
+                showSummaryAlert = true
+                generationService.summaryReady = false  // reset so it doesn't re-fire
+            }
+        }
+        .alert("Museum Updated!", isPresented: $showSummaryAlert) {
+            Button("View Museum") { selectedTab = .museum }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your room summary and Overall Room have been regenerated with your latest entry.")
         }
     }
 }
@@ -211,13 +225,13 @@ struct CustomTabBar: View {
     }
 }
 
-#Preview {
-    MainTabView()
-        .environment(ExhibitGenerationService(
-            aiService: HuggingFaceImageService(apiKey: "preview")
-        ))
-        .modelContainer(for: [JournalEntry.self, RoomSummary.self, UserProfile.self], inMemory: true)
-}
+//#Preview {
+//    MainTabView()
+//        .environment(ExhibitGenerationService(
+//            aiService: HuggingFaceImageService(apiKey: "preview")
+//        ))
+//        .modelContainer(for: [JournalEntry.self, RoomSummary.self, UserProfile.self], inMemory: true)
+//}
 
 // MARK: - Notification
 
