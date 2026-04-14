@@ -26,19 +26,10 @@ struct LoginView: View {
     // Error banner
     @State private var errorMessage: String? = nil
 
-    // True when the Sign in with Apple entitlement is active.
-    // With a personal team this returns false so we show local name entry instead.
-    private var appleSignInAvailable: Bool {
-        // ASAuthorizationAppleIDProvider will throw if the entitlement is missing.
-        // The simplest check: the entitlement key exists in the provisioning profile.
-        // We proxy this by checking if we're running on device with a paid team.
-        // In practice: personal team = false, paid team = true.
-        #if targetEnvironment(simulator)
-        return false   // simulator doesn't support Sign in with Apple
-        #else
-        return true    // on a real device with paid account it works; will fail gracefully if not
-        #endif
-    }
+    // Sign in with Apple requires the Sign in with Apple capability which
+    // needs a paid developer account. Always false for now so the local
+    // name entry shows on both simulator and real device.
+    private var appleSignInAvailable: Bool { false }
 
     var body: some View {
         ZStack {
