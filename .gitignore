@@ -1,7 +1,8 @@
-# ⚠️ Secret keys — never commit
+# ── Secrets ────────────────────────────────────────────────────
 Secrets.xcconfig
+proxy-server/.env
 
-# Xcode
+# ── Xcode ─────────────────────────────────────────────────────────────────────
 *.xcuserstate
 xcuserdata/
 *.xccheckout
@@ -11,12 +12,35 @@ DerivedData/
 *.ipa
 *.dSYM.zip
 *.dSYM
+*.xcarchive
+build/
 
-# SwiftPM
+# ── Swift Package Manager ─────────────────────────────────────────────────────
 .build/
 .swiftpm/
+*.resolved
 
-# macOS
+# ── Proxy server (Node.js) ────────────────────────────────────────────────────
+proxy-server/node_modules/
+proxy-server/.env
+proxy-server/npm-debug.log*
+proxy-server/yarn-error.log*
+
+# ── Documentation & Presentation ───────────────────────────
+*.html
+*.pptx
+*.drawio
+
+# ── macOS ─────────────────────────────────────────────────────────────────────
 .DS_Store
+**/.DS_Store
 *.drawio
 *.html
+
+# ── temp files ────────────────────────────────────────────────────
+*.log
+*.orig
+*.swp
+*.tmp
+*.pptx
+
