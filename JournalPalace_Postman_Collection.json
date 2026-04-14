@@ -1,0 +1,218 @@
+{
+  "info": {
+    "name": "Journal Palace - Web Services",
+    "_postman_id": "journal-palace-collection-v1",
+    "description": "All web service requests used by the Journal Palace iOS app.\n\nThis collection covers:\n1. HuggingFace Inference API - Text to Image (exhibit generation)\n2. HuggingFace Inference API - Text Summarization (entry summarization)\n\nNote: Replace {{HF_API_KEY}} with your actual HuggingFace API token before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "HF_API_KEY",
+      "value": "YOUR_HUGGINGFACE_API_KEY_HERE",
+      "type": "string",
+      "description": "Your HuggingFace API token from huggingface.co/settings/tokens"
+    },
+    {
+      "key": "HF_IMAGE_MODEL",
+      "value": "stabilityai/stable-diffusion-3-medium-diffusers",
+      "type": "string",
+      "description": "The text-to-image model used for exhibit generation"
+    },
+    {
+      "key": "HF_SUMMARIZATION_MODEL",
+      "value": "facebook/bart-large-cnn",
+      "type": "string",
+      "description": "The summarization model used to condense long journal entries"
+    },
+    {
+      "key": "HF_PROVIDER",
+      "value": "hf-inference",
+      "type": "string",
+      "description": "The HuggingFace inference provider"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. HuggingFace - Health Check (GET)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{HF_API_KEY}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "https://router.huggingface.co/{{HF_PROVIDER}}/models/{{HF_IMAGE_MODEL}}",
+          "protocol": "https",
+          "host": ["router", "huggingface", "co"],
+          "path": ["{{HF_PROVIDER}}", "models", "{{HF_IMAGE_MODEL}}"]
+        },
+        "description": "GET request to verify the HuggingFace router endpoint is reachable and the model exists.\n\nExpected response: 200 OK (returns model info JSON)\n\nThis proves the service is hosted and accessible without consuming credits."
+      },
+      "response": []
+    },
+    {
+      "name": "2. HuggingFace - Text to Image (Exhibit Generation)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{HF_API_KEY}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"inputs\": \"Museum exhibit painting. happiness, joyful, radiant, uplifting. Scene: I got accepted into my dream school today and celebrated with my family. Style: impressionist painting with soft golden light, warm bokeh, sunlit meadow aesthetic. Colors: warm yellows, soft oranges, bright whites, sky blues. Golden frame, dramatic museum lighting, gallery quality, masterpiece.\",\n  \"parameters\": {\n    \"num_inference_steps\": 28,\n    \"guidance_scale\": 7.0\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://router.huggingface.co/{{HF_PROVIDER}}/models/{{HF_IMAGE_MODEL}}",
+          "protocol": "https",
+          "host": ["router", "huggingface", "co"],
+          "path": ["{{HF_PROVIDER}}", "models", "{{HF_IMAGE_MODEL}}"]
+        },
+        "description": "Generates an AI exhibit image from a journal entry prompt.\n\nThis is called by HuggingFaceImageService.generateImage() in AIImageService.swift.\n\nThe prompt is built by PromptBuilder.exhibitPrompt() which combines:\n- The emotion category (happiness, sadness, fear, etc.)\n- A summarized version of the journal entry text\n- Emotion-specific visual style and color palette\n\nExpected response: 200 OK with raw PNG image bytes in the body.\nThe app saves these bytes to the Documents directory and stores the relative file path in SwiftData.\n\nThis is Phase 1 of the generation flow (triggered when user taps Save Entry)."
+      },
+      "response": []
+    },
+    {
+      "name": "3. HuggingFace - Text to Image (Room Summary)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{HF_API_KEY}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"inputs\": \"Panoramic museum mural. Theme: happiness, joyful, radiant, uplifting. Scenes: Got accepted into dream school and celebrated with family. Won the lottery and bought a car. Passed my driving test on the first try. Style: impressionist painting with soft golden light, warm bokeh, sunlit meadow aesthetic. Colors: warm yellows, soft oranges, bright whites, sky blues. Grand museum hall, vaulted ceilings, gallery lighting, epic mural.\",\n  \"parameters\": {\n    \"num_inference_steps\": 28,\n    \"guidance_scale\": 7.0\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://router.huggingface.co/{{HF_PROVIDER}}/models/{{HF_IMAGE_MODEL}}",
+          "protocol": "https",
+          "host": ["router", "huggingface", "co"],
+          "path": ["{{HF_PROVIDER}}", "models", "{{HF_IMAGE_MODEL}}"]
+        },
+        "description": "Generates a room summary image combining multiple journal entries of the same emotion.\n\nThis is called by ExhibitGenerationService.acceptExhibit() (Phase 2a).\n\nThe prompt is built by PromptBuilder.roomSummaryPrompt() which combines:\n- All confirmed entries in the same emotion room\n- Emotion-specific visual style\n\nExpected response: 200 OK with raw PNG image bytes.\nThis updates the emotion room's summary image in MuseumView."
+      },
+      "response": []
+    },
+    {
+      "name": "4. HuggingFace - Text to Image (Overall Room Summary)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{HF_API_KEY}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"inputs\": \"Panoramic life journey tapestry. Scenes: Got accepted into dream school and celebrated with family. Won the lottery today. Felt anxious before a big exam but stayed focused. Got into an argument with a friend. Surprised by an unexpected gift. Style: impressionist oil painting, joy, sorrow, wonder, growth. Colors: warm golds, deep blues, vibrant ambers. Baroque museum rotunda, golden hour light, masterpiece.\",\n  \"parameters\": {\n    \"num_inference_steps\": 28,\n    \"guidance_scale\": 7.0\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://router.huggingface.co/{{HF_PROVIDER}}/models/{{HF_IMAGE_MODEL}}",
+          "protocol": "https",
+          "host": ["router", "huggingface", "co"],
+          "path": ["{{HF_PROVIDER}}", "models", "{{HF_IMAGE_MODEL}}"]
+        },
+        "description": "Generates the Overall Room summary image using all journal entries across all emotions.\n\nThis is called by ExhibitGenerationService.acceptExhibit() (Phase 2b).\n\nThe prompt is built by PromptBuilder.overallSummaryPrompt() which takes up to 5 entry summaries from all emotions and creates a life-journey style image.\n\nExpected response: 200 OK with raw PNG image bytes.\nThis updates the Overall Room in MuseumView."
+      },
+      "response": []
+    },
+    {
+      "name": "5. HuggingFace - Text Summarization",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{HF_API_KEY}}",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"inputs\": \"This is a happiness journal entry. Summarize the key visual scenes, emotions, and memorable moments in 2-3 sentences: Today was one of the best days of my life. I found out that I got accepted into my dream school after months of waiting and worrying. My family surprised me with a celebration dinner and everyone was crying happy tears. I felt like all my hard work over the past four years had finally paid off. We took so many photos and my mom made my favorite food. I just kept reading the acceptance letter over and over again because I could not believe it was real.\",\n  \"parameters\": {\n    \"max_length\": 120,\n    \"min_length\": 40,\n    \"do_sample\": false\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://router.huggingface.co/hf-inference/models/{{HF_SUMMARIZATION_MODEL}}",
+          "protocol": "https",
+          "host": ["router", "huggingface", "co"],
+          "path": ["hf-inference", "models", "{{HF_SUMMARIZATION_MODEL}}"]
+        },
+        "description": "Summarizes a long journal entry into 2-3 concise sentences before it is used as an image generation prompt.\n\nThis is called by HuggingFaceSummarizationService.summarize() in AISummarizationService.swift.\n\nThe SmartSummarizationService only calls this endpoint when the entry exceeds 150 words. Shorter entries pass through directly to save an API call.\n\nExpected response: 200 OK with JSON body:\n[{\"summary_text\": \"...\"}]\n\nThe summarized text is then passed to PromptBuilder.exhibitPrompt() before being sent to the text-to-image API."
+      },
+      "response": []
+    },
+    {
+      "name": "6. HuggingFace - Summarization Health Check (GET)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{HF_API_KEY}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "https://router.huggingface.co/hf-inference/models/{{HF_SUMMARIZATION_MODEL}}",
+          "protocol": "https",
+          "host": ["router", "huggingface", "co"],
+          "path": ["hf-inference", "models", "{{HF_SUMMARIZATION_MODEL}}"]
+        },
+        "description": "GET request to verify the summarization model endpoint is reachable.\n\nExpected response: 200 OK\n\nUse this to prove the summarization service is hosted and active without consuming credits or running an actual summarization."
+      },
+      "response": []
+    }
+  ]
+}

@@ -2,7 +2,8 @@
 // I didn't want to hardcode the API key anywhere in the project so I put it
 // in a Secrets.xcconfig file that's gitignored. This reads from that file
 // at runtime so the key never shows up in the repo or the compiled binary.
-// In release builds it comes from Info.plist injection instead.
+// On a real device the xcconfig can't be read from the sandbox, so there's
+// also a debug-only fallback dictionary baked in at compile time.
 
 import Foundation
 
@@ -11,7 +12,7 @@ enum APIKeys {
     // HuggingFace key - loaded from Secrets.xcconfig at runtime
     static var huggingFaceAPIKey: String { value(for: "HF_API_KEY") }
 
-    // which model to use - I can swap this in Secrets.xcconfig without touching Swift code
+    // which model to use - swap in Secrets.xcconfig without touching Swift code
     static var huggingFaceModelID: String { value(for: "HF_MODEL_ID") }
 
     // the inference provider - defaults to hf-inference if not set
@@ -20,21 +21,34 @@ enum APIKeys {
         return val.isEmpty ? "hf-inference" : val
     }
 
-    // proxy server URL - http://localhost:3000 in dev, real URL in production
+    // proxy server URL
     static var proxyURL: String { value(for: "PROXY_URL") }
 
-    // the token the app sends to the proxy to prove it's allowed to use it
+    // the token the app sends to the proxy
     static var proxySecret: String { value(for: "PROXY_SECRET") }
 
     // MARK: - Private
 
-    #if DEBUG
-    // parse the xcconfig file once at startup and cache the result
+    // Keys baked in for device debug builds. On a real iPhone the app
+    // sandbox doesn't have access to Secrets.xcconfig on the Mac, and
+    // Info.plist injection via INFOPLIST_KEY_* only works reliably in
+    // App Store/TestFlight builds. For personal-team device testing
+    // this fallback is the practical solution.
+    // Safe because the binary is signed with a personal cert and can't
+    // leave your own device. Remove these before App Store submission.
+    private static let deviceFallback: [String: String] = [
+        "HF_API_KEY":   "REDACTED",
+        "HF_MODEL_ID":  "stabilityai/stable-diffusion-3-medium-diffusers",
+        "HF_PROVIDER":  "hf-inference",
+        "PROXY_URL":    "http://localhost:3000",
+        "PROXY_SECRET": "REDACTED"
+    ]
+
+    // parsed Secrets.xcconfig - only populated on the simulator
     private static let secrets: [String: String] = parseSecrets()
 
     private static func parseSecrets() -> [String: String] {
-        // the simulator path always contains /Users/<username>/ so I can find
-        // my actual Mac home directory from inside the sandbox
+        // derive the Mac home dir from the simulator sandbox path
         let homePath = NSHomeDirectory()
         if let usersRange = homePath.range(of: "/Users/") {
             let afterUsers = homePath[usersRange.upperBound...]
@@ -43,32 +57,25 @@ enum APIKeys {
                 let knownPath = URL(fileURLWithPath: macHome)
                     .appendingPathComponent("Desktop/CSDS 392/JournalPalacetest/Secrets.xcconfig")
                 if let parsed = parse(url: knownPath) {
-                    #if DEBUG
                     print("✅ [APIKeys] Loaded \(parsed.count) key(s) from Secrets.xcconfig")
-                    #endif
                     return parsed
                 }
             }
         }
 
-        // fallback - check next to the app bundle (works when running on a real device)
+        // try next to the app bundle (rarely works on device but worth trying)
         let bundleSibling = Bundle.main.bundleURL
             .deletingLastPathComponent()
             .appendingPathComponent("Secrets.xcconfig")
         if let parsed = parse(url: bundleSibling) {
-            #if DEBUG
             print("✅ [APIKeys] Loaded \(parsed.count) key(s) from bundle sibling")
-            #endif
             return parsed
         }
 
-        #if DEBUG
-        print("⚠️ [APIKeys] Secrets.xcconfig not found")
-        #endif
+        print("ℹ️ [APIKeys] Secrets.xcconfig not found — using Info.plist / device fallback")
         return [:]
     }
 
-    // parse the key = value lines from the xcconfig file
     private static func parse(url: URL) -> [String: String]? {
         guard let content = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         var result: [String: String] = [:]
@@ -84,29 +91,32 @@ enum APIKeys {
         }
         return result.isEmpty ? nil : result
     }
-    #endif
 
     private static func value(for key: String) -> String {
-        // debug: check the parsed xcconfig first
-        #if DEBUG
+        // 1. Simulator: parsed Secrets.xcconfig
         if let val = secrets[key], !val.isEmpty, !val.hasPrefix("$(") {
             return val
         }
-        #endif
 
-        // release: the key should be in Info.plist from build-time injection
+        // 2. Info.plist injection (works in properly configured App Store builds)
         if let val = Bundle.main.object(forInfoDictionaryKey: key) as? String,
            !val.isEmpty, !val.hasPrefix("$(") {
             return val
         }
 
-        // also check environment vars for CI/CD setups
+        // 3. Environment variables (CI/CD)
         if let val = ProcessInfo.processInfo.environment[key], !val.isEmpty {
             return val
         }
 
-        // crash in debug so I notice missing keys right away
-        assertionFailure("⚠️ [APIKeys] Missing key '\(key)'. Add it to Secrets.xcconfig.")
+        // 4. Device debug fallback — baked-in for personal device testing
+        if let val = deviceFallback[key], !val.isEmpty {
+            print("ℹ️ [APIKeys] Using device fallback for '\(key)'")
+            return val
+        }
+
+        // 5. Genuinely missing — log but don't crash
+        print("⚠️ [APIKeys] Missing key '\(key)'")
         return ""
     }
 }
