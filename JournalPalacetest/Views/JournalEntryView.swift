@@ -185,6 +185,14 @@ struct JournalEntryView: View {
                     .onChange(of: entryText) { _, newValue in
                         wordCount = newValue.split(separator: " ").count
                     }
+
+                // transparent blocker on top - .disabled() alone doesn't
+                // always stop the keyboard from appearing on iOS
+                if isLocked {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { }   // absorbs taps silently
+                }
             }
             .frame(minHeight: 220)
             .allowsHitTesting(!isLocked)
