@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // APIKeys.swift
 // I didn't want to hardcode the API key anywhere in the project so I put it
 // in a Secrets.xcconfig file that's gitignored. This reads from that file
