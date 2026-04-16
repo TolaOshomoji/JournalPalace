@@ -28,6 +28,8 @@ proxy-server/yarn-error.log*
 
 # ── Documentation & Presentation ───────────────────────────
 *.html
+*.docx
+*.py
 *.pptx
 *.drawio
 
