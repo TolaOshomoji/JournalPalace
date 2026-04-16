@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // AIImageService.swift
 // I set this up as a protocol so I can swap out the AI provider later without
 // touching any of the views or the generation service. Right now it uses

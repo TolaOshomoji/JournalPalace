@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // ExhibitGenerationView.swift
 // Shows up while the AI is generating an exhibit for a journal entry.
 // Phase 1 is the individual exhibit image, Phase 2 updates the room summaries.

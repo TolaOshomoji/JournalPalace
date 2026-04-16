@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // ProfileView.swift
 // Shows the user's profile info and lets them edit it.
 // Also has a debug-only section to wipe all data, which I use during testing.
@@ -310,6 +314,23 @@ struct ProfileView: View {
             } message: {
                 Text("This will delete all journal entries, exhibits, room summaries, and your profile. This cannot be undone.")
             }
+
+            // Test logout — resets isLoggedIn to false WITHOUT deleting any data.
+            // Use this to test the returning user flow in LoginView (Block 9).
+            // Profile and all journal data stays in SwiftData.
+            Button {
+                isLoggedIn = false
+            } label: {
+                Label("Test Logout (keep data)", systemImage: "arrow.backward.circle")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(.orange.opacity(0.8))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Color.orange.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.orange.opacity(0.2), lineWidth: 1))
+            }
+            .padding(.horizontal)
         }
         .padding(.top, 8)
     }

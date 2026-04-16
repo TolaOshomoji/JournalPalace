@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // RoomSummaryHistory.swift
 // Every time a room gets a new summary image I save the old one here
 // so the user can scroll back and see how their rooms evolved over time.

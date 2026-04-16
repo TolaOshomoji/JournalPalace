@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // Emotion.swift
 // I based these on Paul Ekman's 6 basic emotions and added a neutral
 // category for entries that don't really fit any of the six.

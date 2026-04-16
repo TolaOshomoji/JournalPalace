@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // JournalEntryView.swift
 // The page where users write their journal entries.
 // I lock the text editor and emotion chips while an exhibit is generating

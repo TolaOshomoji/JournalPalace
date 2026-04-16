@@ -41,11 +41,11 @@ enum APIKeys {
     // Safe because the binary is signed with a personal cert and can't
     // leave your own device. Remove these before App Store submission.
     private static let deviceFallback: [String: String] = [
-        "HF_API_KEY":   "REDACTED",
+        "HF_API_KEY":   "",   // add your key here for device testing — never commit the real value
         "HF_MODEL_ID":  "stabilityai/stable-diffusion-3-medium-diffusers",
         "HF_PROVIDER":  "hf-inference",
         "PROXY_URL":    "http://localhost:3000",
-        "PROXY_SECRET": "REDACTED"
+        "PROXY_SECRET": ""    // add your proxy secret here for device testing — never commit the real value
     ]
 
     // parsed Secrets.xcconfig - only populated on the simulator

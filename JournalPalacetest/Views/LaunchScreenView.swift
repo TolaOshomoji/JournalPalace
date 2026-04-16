@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // LaunchScreenView.swift
 // Animated splash screen that plays when the app starts.
 // After the animation finishes it swaps itself out for the real app content.

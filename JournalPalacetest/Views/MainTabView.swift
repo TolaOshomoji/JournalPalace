@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // MainTabView.swift
 // Root view after login. Has the custom tab bar at the bottom and handles
 // all the cross-tab stuff like auto-switching to the Exhibit tab when

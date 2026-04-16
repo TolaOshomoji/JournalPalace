@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // ImageStorageService.swift
 // Handles saving and loading the AI-generated images on disk.
 // I save to local Documents first, then also copy to iCloud Drive if it's available

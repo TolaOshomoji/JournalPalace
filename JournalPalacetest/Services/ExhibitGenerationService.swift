@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // ExhibitGenerationService.swift
 // This is basically the brain of the app - it coordinates everything that
 // happens after the user taps Save Entry.

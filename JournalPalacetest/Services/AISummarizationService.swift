@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // AISummarizationService.swift
 // Journal entries can be really long but the image model has a token limit,
 // so I added this to condense entries down before sending them to the image API.
@@ -118,6 +122,80 @@ final class HuggingFaceSummarizationService: AISummarizationServiceProtocol {
         print("❌ [Summarizer] Unexpected response format: \(bodyString)")
         #endif
         throw SummarizationError.emptyResponse
+    }
+}
+
+// MARK: - Proxy summarizer (used in Release builds)
+
+// In production the app routes through our Node.js proxy so the HuggingFace
+// key never lives in the binary. This hits /summarize on the proxy instead
+// of calling HuggingFace directly.
+final class ProxySummarizationService: AISummarizationServiceProtocol {
+
+    private let proxyURL: String
+    private let proxySecret: String
+    private let session: URLSession
+
+    init(proxyURL: String, proxySecret: String, session: URLSession = .shared) {
+        self.proxyURL    = proxyURL
+        self.proxySecret = proxySecret
+        self.session     = session
+    }
+
+    func summarize(text: String, emotion: Emotion) async throws -> String {
+        let urlString = "\(proxyURL)/summarize"
+        guard let url = URL(string: urlString) else {
+            throw SummarizationError.invalidResponse(statusCode: 0, body: "Invalid proxy URL")
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(proxySecret)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 60
+
+        let body: [String: Any] = ["text": text, "emotion": emotion.rawValue]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, response) = try await session.data(for: request)
+        let statusCode = (response as? HTTPURLResponse)?.statusCode ?? -1
+
+        guard statusCode == 200 else {
+            let bodyString = String(data: data, encoding: .utf8) ?? "no body"
+            throw SummarizationError.invalidResponse(statusCode: statusCode, body: bodyString)
+        }
+
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let summary = json["summary"] as? String, !summary.isEmpty {
+            return summary
+        }
+
+        throw SummarizationError.emptyResponse
+    }
+}
+
+// MARK: - Smart proxy summarizer (used in Release builds)
+
+// Same word-count check as SmartSummarizationService but routes through proxy.
+final class SmartProxySummarizationService: AISummarizationServiceProtocol {
+
+    private let proxyService: ProxySummarizationService
+    private let wordThreshold = 150
+
+    init(proxyURL: String, proxySecret: String) {
+        self.proxyService = ProxySummarizationService(proxyURL: proxyURL, proxySecret: proxySecret)
+    }
+
+    func summarize(text: String, emotion: Emotion) async throws -> String {
+        let wordCount = text.split(separator: " ").count
+        if wordCount <= wordThreshold { return text }
+        do {
+            return try await proxyService.summarize(text: text, emotion: emotion)
+        } catch {
+            // fallback to truncation so the image generation still works
+            let words = text.split(separator: " ").prefix(wordThreshold)
+            return words.joined(separator: " ")
+        }
     }
 }
 

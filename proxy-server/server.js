@@ -100,6 +100,63 @@ app.get('/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+// ── Text summarization ────────────────────────────────────────────────────────
+app.post('/summarize', rateLimit, requireSecret, async (req, res) => {
+    const { text, emotion } = req.body;
+
+    if (!text || typeof text !== 'string' || text.trim().length === 0) {
+        return res.status(400).json({ error: 'Missing or empty text.' });
+    }
+    if (text.length > MAX_PROMPT_CHARS) {
+        return res.status(400).json({ error: `Text too long (max ${MAX_PROMPT_CHARS} characters).` });
+    }
+
+    const modelID  = 'facebook/bart-large-cnn';
+    const provider = 'hf-inference';
+    const hfURL    = `https://router.huggingface.co/${provider}/models/${modelID}`;
+    console.log(`[proxy] → summarize via ${hfURL}`);
+
+    const contextualText = `This is a ${(emotion || 'neutral').toLowerCase()} journal entry. Summarize the key visual scenes, emotions, and memorable moments in 2-3 sentences: ${text.trim()}`;
+
+    const body = JSON.stringify({
+        inputs: contextualText,
+        parameters: { max_length: 120, min_length: 40, do_sample: false }
+    });
+
+    let hfResponse;
+    try {
+        hfResponse = await fetch(hfURL, {
+            method:  'POST',
+            headers: {
+                'Authorization': `Bearer ${process.env.HF_API_KEY}`,
+                'Content-Type':  'application/json'
+            },
+            body,
+            timeout: 60_000
+        });
+    } catch (networkErr) {
+        console.error('[proxy] Summarization network error:', networkErr.message);
+        return res.status(502).json({ error: `Network error: ${networkErr.message}` });
+    }
+
+    const statusCode = hfResponse.status;
+    console.log(`[proxy] ← summarize HF status ${statusCode}`);
+
+    if (statusCode !== 200) {
+        const errText = await hfResponse.text();
+        console.error(`[proxy] Summarization HF error: ${errText}`);
+        return res.status(statusCode).json({ error: errText });
+    }
+
+    const json = await hfResponse.json();
+    const summary = Array.isArray(json) ? json[0]?.summary_text : json?.summary_text;
+    if (!summary) {
+        return res.status(500).json({ error: 'Empty summary returned.' });
+    }
+
+    res.json({ summary });
+});
+
 // ── Image generation ──────────────────────────────────────────────────────────
 app.post('/generate', rateLimit, requireSecret, async (req, res) => {
     const { prompt, modelID, provider } = req.body;

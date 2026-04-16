@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 //
 //  JournalPalacetestApp.swift
 //  JournalPalacetest
@@ -45,6 +49,7 @@ struct JournalPalacetestApp: App {
         let provider = APIKeys.huggingFaceProvider
 
         let imageService: any AIImageServiceProtocol
+        let summarizer: any AISummarizationServiceProtocol
 
         #if DEBUG
         imageService = HuggingFaceImageService(
@@ -52,6 +57,8 @@ struct JournalPalacetestApp: App {
             modelID:  modelID,
             provider: provider
         )
+        // debug builds call HuggingFace directly for summarization too
+        summarizer = SmartSummarizationService(apiKey: APIKeys.huggingFaceAPIKey)
         #else
         imageService = ProxyImageService(
             proxyURL:    APIKeys.proxyURL,
@@ -59,11 +66,16 @@ struct JournalPalacetestApp: App {
             modelID:     modelID,
             provider:    provider
         )
+        // release builds route summarization through the proxy too — key stays on the server
+        summarizer = SmartProxySummarizationService(
+            proxyURL:    APIKeys.proxyURL,
+            proxySecret: APIKeys.proxySecret
+        )
         #endif
 
         return ExhibitGenerationService(
             aiService:  imageService,
-            summarizer: SmartSummarizationService(apiKey: APIKeys.huggingFaceAPIKey)
+            summarizer: summarizer
         )
     }
 

@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // JournalEntry.swift
 // This is the main data model for a single journal entry.
 // I store the emotion as a raw String instead of the enum directly

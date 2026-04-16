@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // PanoramaRoomView.swift
 // Takes an image and maps it onto the inside of a 3D sphere using SceneKit.
 // The camera sits at the center so when you drag around it feels like

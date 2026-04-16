@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // MuseumView.swift
 // The museum page - shows all 8 rooms (one per emotion + Overall Room).
 // Each room card shows the AI-generated summary image and tapping it

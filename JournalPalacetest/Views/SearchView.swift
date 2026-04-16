@@ -1,3 +1,7 @@
+// Copyright © 2026 Tola Oshomoji. All rights reserved.
+// Journal Palace — original work created for CSDS 392, Case Western Reserve University.
+// Unauthorized copying, distribution, or use of this code is strictly prohibited.
+
 // SearchView.swift
 // The history/search page. I wanted it to look like the save slots in
 // Persona 5 so each entry shows up as a numbered card you can tap to read.
