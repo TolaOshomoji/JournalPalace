@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>HF_MODEL_ID</key>
+    <string>$(HF_MODEL_ID)</string>
+    <key>HF_PROVIDER</key>
+    <string>$(HF_PROVIDER)</string>
+    <key>PROXY_URL</key>
+    <string>$(PROXY_URL)</string>
+    <key>PROXY_SECRET</key>
+    <string>$(PROXY_SECRET)</string>
+</dict>
+</plist>

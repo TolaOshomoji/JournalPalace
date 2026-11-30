@@ -41,42 +41,22 @@ struct JournalPalacetestApp: App {
         return container
     }
 
-    // in debug mode the app talks directly to HuggingFace using the key
-    // from Secrets.xcconfig. In release it goes through my proxy server
-    // so the API key never ends up in the app binary.
+    // Both build configurations send inference requests through the proxy.
     private static func makeGenerationService() -> ExhibitGenerationService {
-        let modelID  = APIKeys.huggingFaceModelID
-        let provider = APIKeys.huggingFaceProvider
+        let proxyURL = APIKeys.proxyURL
+        let proxySecret = APIKeys.proxySecret
+        let imageService = ProxyImageService(
+            proxyURL: proxyURL,
+            proxySecret: proxySecret,
+            modelID: APIKeys.huggingFaceModelID,
+            provider: APIKeys.huggingFaceProvider
+        )
+        let summarizer = SmartProxySummarizationService(
+            proxyURL: proxyURL,
+            proxySecret: proxySecret
+        )
 
-        let imageService: any AIImageServiceProtocol
-        let summarizer: any AISummarizationServiceProtocol
-
-        #if DEBUG
-        imageService = HuggingFaceImageService(
-            apiKey:   APIKeys.huggingFaceAPIKey,
-            modelID:  modelID,
-            provider: provider
-        )
-        // debug builds call HuggingFace directly for summarization too
-        summarizer = SmartSummarizationService(apiKey: APIKeys.huggingFaceAPIKey)
-        #else
-        imageService = ProxyImageService(
-            proxyURL:    APIKeys.proxyURL,
-            proxySecret: APIKeys.proxySecret,
-            modelID:     modelID,
-            provider:    provider
-        )
-        // release builds route summarization through the proxy too — key stays on the server
-        summarizer = SmartProxySummarizationService(
-            proxyURL:    APIKeys.proxyURL,
-            proxySecret: APIKeys.proxySecret
-        )
-        #endif
-
-        return ExhibitGenerationService(
-            aiService:  imageService,
-            summarizer: summarizer
-        )
+        return ExhibitGenerationService(aiService: imageService, summarizer: summarizer)
     }
 
     var body: some Scene {

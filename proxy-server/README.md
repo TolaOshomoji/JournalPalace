@@ -25,14 +25,14 @@ Download from https://nodejs.org (LTS version) and install.
 ### 2. Install dependencies
 ```bash
 cd proxy-server
-npm install
+npm ci
 ```
 
 ### 3. Create your .env file
 ```bash
 cp .env.example .env
 ```
-Open `.env` and replace `your_huggingface_api_key_here` with your real key.
+Open `.env` and replace `your_huggingface_api_key_here` with your real key. Set a unique PROXY_SECRET as well. The app must use the same proxy secret in its local configuration.
 
 ### 4. Run the server
 ```bash
@@ -51,19 +51,20 @@ curl http://localhost:3000/health
 
 ---
 
-## Deploy to production (Railway — recommended free tier)
+## Deploy to production (Railway)
 
 1. Go to https://railway.app and sign in with GitHub
 2. Click **New Project → Deploy from GitHub repo**
 3. Select this repo and set the **root directory** to `proxy-server`
 4. In Railway's **Variables** tab, add:
-   - `HF_API_KEY` = your HuggingFace API key
+   - HF_API_KEY = your Hugging Face API key
+   - PROXY_SECRET = your shared development secret
 5. Railway gives you a URL like `https://journal-palace-proxy.up.railway.app`
 6. Open `Secrets.xcconfig` on your Mac and update:
    ```
-   PROXY_URL = https://journal-palace-proxy.up.railway.app
+   PROXY_URL = https:/$()/proxy.example.com
    ```
-7. Rebuild the app — Release builds will now call your proxy.
+7. Set the matching PROXY_SECRET in the local Xcode configuration and rebuild the app.
 
 > **Never** put your HF_API_KEY in `Secrets.xcconfig` for production.  
 > `Secrets.xcconfig` is gitignored, but the compiled `Info.plist` ships with the app binary.  

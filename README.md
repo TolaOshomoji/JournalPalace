@@ -24,8 +24,17 @@ The app stores journal entries and museum data locally using SwiftData and the d
 
 1. On a Mac, open `JournalPalacetest.xcodeproj` in Xcode with an iOS 26.2 or newer SDK.
 2. Select the `JournalPalacetest` scheme and an iOS simulator or device.
-3. For AI image generation, follow the [proxy setup guide](proxy-server/README.md). The proxy requires Node.js 18 or newer. Set `HF_API_KEY` in the proxy's environment. In the project root, create a local `Secrets.xcconfig` with your proxy URL and matching `PROXY_SECRET`. Xcode loads it through `ProjectConfig.xcconfig`, and Git ignores the local file. In `.xcconfig` URLs, write the two slashes using an empty variable between them, as in `https:/$()/proxy.example.com`.
-4. Build and run from Xcode.
+3. Follow the [proxy setup guide](proxy-server/README.md) to configure the server with your Hugging Face API key and a proxy secret.
+4. Copy the app configuration template from the project root.
+
+   ```sh
+   cp Secrets.xcconfig.template Secrets.xcconfig
+   ```
+
+   Set `PROXY_SECRET` to the value in the proxy's `.env`. The default URL targets a proxy running on the same Mac as the iOS simulator. For a physical device, use a reachable HTTPS proxy URL, written as `https:/$()/proxy.example.com` in the configuration file.
+5. Build and run from Xcode.
+
+Debug and Release builds use the proxy for image generation and summarization. The Hugging Face API key belongs in the proxy environment. The proxy secret is included in the configured app binary, so use this shared-secret setup for development and trusted testers.
 
 ## Access and permissions
 
