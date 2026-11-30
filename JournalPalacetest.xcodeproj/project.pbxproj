@@ -13,7 +13,7 @@
 /* Begin PBXFileReference section */
 		663EF8AC2F7C1A800078EA25 /* JournalPalacelogov1.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = JournalPalacelogov1.icon; sourceTree = "<group>"; };
 		666C9C2F2F64C818005C6789 /* JournalPalacetest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JournalPalacetest.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		66CBE4BF2F8C8BFC00B9C8F2 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		66CBE4BF2F8C8BFC00B9C8F2 /* ProjectConfig.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ProjectConfig.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -38,7 +38,7 @@
 		666C9C262F64C818005C6789 = {
 			isa = PBXGroup;
 			children = (
-				66CBE4BF2F8C8BFC00B9C8F2 /* Secrets.xcconfig */,
+				66CBE4BF2F8C8BFC00B9C8F2 /* ProjectConfig.xcconfig */,
 				666C9C312F64C818005C6789 /* JournalPalacetest */,
 				666C9C302F64C818005C6789 /* Products */,
 				663EF8AC2F7C1A800078EA25 /* JournalPalacelogov1.icon */,
@@ -150,7 +150,7 @@
 /* Begin XCBuildConfiguration section */
 		666C9C382F64C81A005C6789 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* Secrets.xcconfig */;
+			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* ProjectConfig.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -215,7 +215,7 @@
 		};
 		666C9C392F64C81A005C6789 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* Secrets.xcconfig */;
+			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* ProjectConfig.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -273,7 +273,7 @@
 		};
 		666C9C3B2F64C81A005C6789 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* Secrets.xcconfig */;
+			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* ProjectConfig.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = JournalPalacelogov1;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -313,7 +313,7 @@
 		};
 		666C9C3C2F64C81A005C6789 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* Secrets.xcconfig */;
+			baseConfigurationReference = 66CBE4BF2F8C8BFC00B9C8F2 /* ProjectConfig.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = JournalPalacelogov1;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
