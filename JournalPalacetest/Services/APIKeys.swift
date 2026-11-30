@@ -26,7 +26,9 @@ enum APIKeys {
     }
 
     // proxy server URL
-    static var proxyURL: String { value(for: "PROXY_URL") }
+    static var proxyURL: String {
+        value(for: "PROXY_URL").replacingOccurrences(of: "/$()/", with: "//")
+    }
 
     // the token the app sends to the proxy
     static var proxySecret: String { value(for: "PROXY_SECRET") }
