@@ -1,0 +1,3 @@
+// Shared Xcode configuration. Put development settings and credentials in
+// Secrets.xcconfig beside this file. The local file is ignored by Git.
+#include? "Secrets.xcconfig"
