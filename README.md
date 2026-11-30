@@ -24,7 +24,7 @@ The app stores journal entries and museum data locally using SwiftData and the d
 
 1. On a Mac, open `JournalPalacetest.xcodeproj` in Xcode with an iOS 26.2 or newer SDK.
 2. Select the `JournalPalacetest` scheme and an iOS simulator or device.
-3. For AI image generation, follow the [proxy setup guide](proxy-server/README.md) and configure the app to use your authorized proxy. The proxy requires Node.js 18 or newer. Keep credentials in local configuration or server environment variables.
+3. For AI image generation, follow the [proxy setup guide](proxy-server/README.md). The proxy requires Node.js 18 or newer. Set `HF_API_KEY` in the proxy's environment. In the project root, create a local `Secrets.xcconfig` with your proxy URL and matching `PROXY_SECRET`. Xcode loads it through `ProjectConfig.xcconfig`, and Git ignores the local file. In `.xcconfig` URLs, write the two slashes using an empty variable between them, as in `https:/$()/proxy.example.com`.
 4. Build and run from Xcode.
 
 ## Access and permissions
